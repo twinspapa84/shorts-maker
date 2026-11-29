@@ -286,6 +286,8 @@ def synthesize_chunks(texts: list[str], voice: str, rate: str, work: Path, idx: 
     paths: list[Path] = []
     durs: list[float] = []
     for k, text in enumerate(texts):
+        if k:
+            time.sleep(0.2)          # 덩어리 N번 호출로 edge-tts 한도를 건드리지 않게 살짝 쉼
         raw = work / f"voice_{idx:02d}_{k}.mp3"
         clean = work / f"voice_{idx:02d}_{k}.wav"
         try:
