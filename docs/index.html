@@ -429,7 +429,7 @@
       <p class="sub">AI가 5~6컷 쇼츠 대본을 만들어 드립니다. 마음에 안 들면 직접 고쳐도 됩니다.</p>
 
       <div class="jsonbar">
-        <div class="jb-txt"><b>이미 만든 대본이 있나요?</b>JSON을 붙여넣으면 템플릿·게시판명·제목·톤·목소리·컷·상품 이미지가 한 번에 채워집니다.</div>
+        <div class="jb-txt"><b>이미 만든 대본이 있나요?</b>JSON을 붙여넣으면 템플릿·게시판명·제목·톤·목소리·컷·캐릭터 시트·컷 효과·효과음·상품 이미지가 한 번에 채워집니다.</div>
         <button class="btn ghost sm json-open" type="button">📋 JSON 한 번에 채우기</button>
       </div>
 
@@ -445,6 +445,12 @@
           <span class="em">예시</span>생활비 절약 꿀팁</button>
         <button class="chip ex" data-ex="자취방 창문 틈으로 바람 새는 거, 5천원 테이프로 막은 후기">
           <span class="em">예시</span>창문 틈 바람 후기</button>
+      </div>
+
+      <div style="margin-top:18px">
+        <label class="f" for="characterSheet">캐릭터 시트 <span style="color:var(--muted);font-weight:700">(선택 · 모든 컷에 같은 인물 고정)</span></label>
+        <input type="text" id="characterSheet" maxlength="120" placeholder="예) 30s korean woman, bob hair, navy suit" />
+        <div class="hint">영어로 적으면 모든 컷의 이미지 프롬프트 앞에 그대로 붙어 같은 인물이 계속 나옵니다. 비워 두면 AI가 주제에 맞게 하나 만들고, 대본 JSON에도 <code>character_sheet</code>로 함께 저장돼요.</div>
       </div>
 
       <div style="margin-top:18px">
@@ -522,8 +528,8 @@
         <button type="button" class="btn ghost sm json-open top" style="margin-left:auto">📋 JSON 한 번에 채우기</button>
       </div>
       <h2>2. 대본 다듬기</h2>
-      <p class="sub">나레이션은 목소리로(15~32자), 자막은 화면에 뜨는 한 줄, 비주얼 프롬프트는 배경 이미지 검색어로 쓰입니다. 나레이션은 호흡 단위로 끊겨 자막에 순서대로 뜹니다. <b>상품 사진 / GIF / 영상 URL</b>을 넣으면 그 미디어가 배경이 됩니다(쇼핑 영상용 · GIF·MP4는 움직이는 채로 재생).</p>
-      <div class="hint" style="margin:-8px 0 14px">나레이션에 <b>**단어**</b>처럼 별표 두 개로 감싸면 화면 자막에서 그 단어만 <b style="color:#a97c00">노란색</b>으로 강조되고, 목소리로 읽을 때는 별표가 빠집니다. 숫자·가격(예: 18,700원, 45종)은 자동으로 노란색이 돼요.</div>
+      <p class="sub">음성은 <b>나레이션</b>을 읽고, 화면에 뜨는 글자는 <b>화면 자막</b>(비어 있으면 나레이션)입니다. 둘 다 자막 호흡 단위로 나뉘어 목소리 길이에 맞춰 1:1로 뜹니다. <b>상품 사진 / GIF / 영상 URL</b>을 넣으면 그 미디어가 배경이 됩니다(쇼핑 영상용 · GIF·MP4는 움직이는 채로 재생).</p>
+      <div class="hint" style="margin:-8px 0 14px">나레이션에 <b>**단어**</b>처럼 별표 두 개로 감싸면 화면 자막에서 그 단어만 <b style="color:#a97c00">노란색</b>으로 강조되고, 목소리로 읽을 때는 별표가 빠집니다. 숫자·가격(예: 18,700원, 45종)은 자동으로 노란색이 돼요. <b>컷 효과</b>는 비주얼에만 걸리고 자막은 항상 선명하게 유지됩니다.</div>
       <div class="note" id="scriptLog" style="display:none"></div>
 
       <label class="f" for="hookTitle">영상 훅 제목 <span style="color:var(--muted);font-weight:700">(상단 노란 배너)</span></label>
@@ -742,7 +748,7 @@
       </div>
       <button class="btn primary block" type="button" id="jsonClip">📋 클립보드에서 바로 붙여넣기</button>
       <div class="hint" style="margin:-8px 0 0">안 되면(아이폰 홈화면 앱 등) 아래 칸을 <b>길게 눌러 붙여넣기</b> 한 뒤 <b>적용하기</b>를 누르세요.</div>
-      <textarea id="jsonText" placeholder='{&#10;  "template": "community",&#10;  "board_name": "썰랄라",&#10;  "title": "제목",&#10;  "tone": "쇼핑/리뷰 후킹",&#10;  "voice": "ko-KR-InJoonNeural",&#10;  "rate": "+12%",&#10;  "bgm": true,&#10;  "cuts": [&#10;    { "narration": "...", "subtitle": "...", "visual_query": "...", "image_url": "https://...", "image_fit": "blur" }&#10;  ]&#10;}' spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+      <textarea id="jsonText" placeholder='{&#10;  "template": "community",&#10;  "board_name": "썰랄라",&#10;  "title": "제목",&#10;  "tone": "쇼핑/리뷰 후킹",&#10;  "voice": "ko-KR-InJoonNeural",&#10;  "rate": "+12%",&#10;  "speed": 1.15,&#10;  "bgm": true,&#10;  "character_sheet": "30s korean woman, bob hair, navy suit",&#10;  "cuts": [&#10;    { "narration": "...", "subtitle": "...", "visual_query": "...", "image_url": "https://...", "image_fit": "blur", "effect": "zoom_in", "sfx": "whoosh" }&#10;  ]&#10;}' spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
       <div class="note warn hidden" id="jsonErr"></div>
       <button class="btn primary block" type="button" id="jsonApply">적용하기</button>
     </div>
@@ -804,6 +810,7 @@ const S = {
   settings: { gemini:'', pat:'', pexels:'', repo: DEFAULT_REPO },
   topic:'', tone:'유머 썰', voice:'ko-KR-InJoonNeural', rate:'+12%', speed:1, bgm:true,
   template:'default', board:DEFAULT_BOARD, kicker:'', cmTime:'', cmComments:'',
+  character:'', // 캐릭터 시트 — 모든 컷 이미지 프롬프트 앞에 붙어 같은 인물로 고정
   title:'', cuts:[], step:1, stage:1,
   run:null, // {id, url, number, status, conclusion}
   viewing:null, // 4단계에 지금 열어 둔 영상 {tag, url, assetId, size, releaseUrl, thumb, at}
@@ -1030,6 +1037,25 @@ function renderCuts(){
             </select>
           </div>
         </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap">
+          <div style="flex:1 1 150px">
+            <span class="mini">컷 효과 (비주얼만)</span>
+            <select data-f="effect" data-i="${i}">
+              <option value=""${!c.effect?' selected':''}>없음</option>
+              <option value="zoom_in"${c.effect==='zoom_in'?' selected':''}>급줌인</option>
+              <option value="flash"${c.effect==='flash'?' selected':''}>번쩍(플래시)</option>
+              <option value="shake"${c.effect==='shake'?' selected':''}>흔들림</option>
+            </select>
+          </div>
+          <div style="flex:1 1 150px">
+            <span class="mini">효과음 (컷 시작)</span>
+            <select data-f="sfx" data-i="${i}">
+              <option value=""${!c.sfx?' selected':''}>없음</option>
+              <option value="whoosh"${c.sfx==='whoosh'?' selected':''}>휙 (whoosh)</option>
+              <option value="pop"${c.sfx==='pop'?' selected':''}>팝 (pop)</option>
+            </select>
+          </div>
+        </div>
       </div>
     </div>`).join('');
 }
@@ -1048,10 +1074,11 @@ $('#cuts').addEventListener('click', e=>{
   renderCuts(); renderPreview(); save();
 });
 $('#hookTitle').addEventListener('input', e=>{ S.title = e.target.value; renderPreview(); save(); });
+$('#characterSheet').addEventListener('input', e=>{ S.character = e.target.value; save(); });
 $('#topic').addEventListener('input', e=>{ S.topic = e.target.value; save(); });
 
 $('#btnAddCut').onclick = ()=>{
-  S.cuts.push({narration:'', subtitle:'', visual_query:'', image_url:'', image_fit:'blur'});
+  S.cuts.push({narration:'', subtitle:'', visual_query:'', image_url:'', image_fit:'blur', effect:'', sfx:''});
   renderCuts(); renderPreview(); save();
 };
 $('#btnToRender').onclick = ()=>{
@@ -1245,6 +1272,19 @@ function scriptPrompt(){
 - 5번 컷: 부담 없는 행동 유도. 예) "어디 건지 궁금하면 고정댓글 확인"
 - 광고 문구 금지: "최고", "완벽", "무조건", "역대급", "여러분". 써 본 사람이 말하듯 솔직하게.
 - 효과·수치·가격은 주제에 적힌 것만. 지어내지 말 것.` : '';
+  const sheet = String(S.character||'').replace(/\s+/g,' ').trim();
+  const charRule = `
+[캐릭터 시트 — 모든 컷에 같은 인물]
+- ${sheet ? `이 캐릭터로 고정: "${sheet}"` : '주제에 어울리는 인물 하나를 정해 영어로 짧게 만들어라(예: "30s korean woman, bob hair, navy suit").'}
+- 출력 JSON의 character_sheet 에 그 인물을 영어로 적어라(나이·성별·머리·복장 정도로 6~14단어).
+- 모든 컷의 visual_query 맨 앞에 그 character_sheet 를 그대로 붙여라. 인물이 계속 같은 사람으로 보여야 한다.
+- narration에는 캐릭터 설명을 넣지 말 것.`;
+  const voiceRule = `
+[읽을 말과 화면 글자]
+- narration은 성우가 그대로 읽는다. (번역), vs, ㅋㅋ, ㄷㄷ, 이모지(👍·🔥) 같은 화면용 기호를 절대 넣지 말고 순수 구어체만 쓴다.
+- 화면 강조·기호·짧은 제목형 문구는 subtitle 에만 넣는다.
+- subtitle은 narration의 핵심만 줄인 말투로 쓰되, 너무 짧게(2~3단어) 끊지 말 것.
+- effect(컷 효과)와 sfx(효과음)는 빈 문자열로 둔다 — 사용자가 컷 편집 화면에서 직접 고른다.`;
   return `너는 한국 숏폼(쇼츠·릴스) 대본 작가다. 아래 주제로 9:16 세로 쇼츠 대본을 쓴다.
 
 주제: ${S.topic || S.title}
@@ -1261,20 +1301,25 @@ ${cutRule}
 - 입말: "~했어", "~더라", "~거든", "~잖아" 위주. "~습니다" 남발 금지.
 - visual_query: 영어 8~14단어. 인물/장소/사물 + 분위기·조명. 이미지 안에 글자 금지, 세로 구도.
 - title: 상단 노란 배너 훅 제목 12~22자. 과장 낚시 금지, 주제 그대로.
-- 주제에 없는 브랜드·상품·금액·숫자는 지어내지 말 것.${shopRule}
+- 주제에 없는 브랜드·상품·금액·숫자는 지어내지 말 것.${shopRule}${charRule}${voiceRule}
 
 JSON만 출력:
-{"title":"...","cuts":[{"narration":"...","subtitle":"...","visual_query":"..."}]}`;
+{"title":"...","character_sheet":"...","cuts":[{"narration":"...","subtitle":"...","visual_query":"...","effect":"","sfx":""}]}`;
 }
 
 /* 무료 AI용 같은 형식의 짧은 프롬프트 (800토큰 한도 안에 들어가게) */
 function scriptPromptFree(n=6){
+  const sheet = String(S.character||'').replace(/\s+/g,' ').trim();
+  const charLine = sheet
+    ? `- character_sheet: "${sheet}" 그대로. 모든 visual_query 맨 앞에 붙이기(같은 인물 고정).`
+    : `- character_sheet: 주제에 맞는 인물 하나를 영어 6~14단어로(예: "30s korean man, short hair, gray hoodie"). 모든 visual_query 맨 앞에 그대로 붙이기.`;
+  const voiceLine = `- narration은 성우가 읽는다. (번역), vs, ㅋㅋ, ㄷㄷ, 이모지 같은 화면용 기호는 넣지 말고, 강조·기호는 subtitle 에만.\n- effect·sfx는 빈 문자열로 둔다.`;
   if(S.tone === '쇼핑/리뷰 후킹'){
     return `주제: ${S.topic || S.title}
 톤: 쇼핑/리뷰 후킹
 
 5컷 쇼핑 쇼츠 대본. 아래 JSON만 출력. 설명·인사말 금지.
-{"title":"훅 제목 12~22자","cuts":[{"narration":"15~32자 입말 한 문장","subtitle":"10~18자 입말","visual_query":"8~14 english words"}]}
+{"title":"훅 제목 12~22자","character_sheet":"english character","cuts":[{"narration":"15~32자 입말 한 문장","subtitle":"10~18자 입말","visual_query":"8~14 english words","effect":"","sfx":""}]}
 
 규칙
 - 전체 20~25초. 1컷은 2~3초로 짧게.
@@ -1283,15 +1328,17 @@ function scriptPromptFree(n=6){
 - 5컷: 부담 없는 행동 유도. 예) "어디 건지 궁금하면 고정댓글 확인"
 - narration 15~32자(별표 제외), 두 문장 금지.
 - narration 핵심 단어 1개(가격·숫자·반전)를 **단어** 처럼 별표 두 개로 감싸기. 예) "이거 **만팔천원대**인데 **비트 45종** 다 와요."
+${voiceLine}
 - 광고 말투 금지: "최고", "완벽", "무조건", "역대급", "여러분". 써 본 사람 말투로.
 - 효과·수치·가격은 주제에 있는 것만. 지어내지 말 것.
-- visual_query는 영어만 8~14단어.`;
+- visual_query는 영어만 8~14단어.
+${charLine}`;
   }
   return `주제: ${S.topic || S.title}
 톤: ${S.tone}
 
 ${n}컷 쇼츠 대본. 아래 JSON만 출력. 설명·인사말·마크다운 금지.
-{"title":"훅 제목 12~22자","cuts":[{"narration":"15~32자 입말 한 문장","subtitle":"10~18자 입말","visual_query":"8~14 english words"}]}
+{"title":"훅 제목 12~22자","character_sheet":"english character","cuts":[{"narration":"15~32자 입말 한 문장","subtitle":"10~18자 입말","visual_query":"8~14 english words","effect":"","sfx":""}]}
 
 규칙
 - 전체 25~32초. 한 컷 3~5초.
@@ -1299,10 +1346,12 @@ ${n}컷 쇼츠 대본. 아래 JSON만 출력. 설명·인사말·마크다운 �
 - 1컷은 2초 안에 시선을 잡는 후킹, 마지막 컷은 여운이나 댓글 유도 질문.
 - subtitle은 화면에 띄울 입말 10~18자. 2~3단어 제목 금지.
 - narration 핵심 단어 1개(숫자·가격·반전 단어)를 **단어** 처럼 별표 두 개로 감싸기. 컷당 1~2개만.
+${voiceLine}
 - 금지: "여러분", "지금부터", "알아보겠습니다", "~해야 합니다", "우리도 ~해 보자", "중요합니다".
 - 주제에 없는 브랜드·상품·금액·숫자는 지어내지 말 것.
 - 쉬운 말로. 실제로 말하듯 자연스럽게.
-- visual_query는 반드시 영어만(한글 금지), 8~14단어, 인물/장소/사물 + 분위기·조명.`;
+- visual_query는 반드시 영어만(한글 금지), 8~14단어, 인물/장소/사물 + 분위기·조명.
+${charLine}`;
 }
 
 /* ── 배경 이미지 검색어(영어) 보정 + 기본 틀 대본 ───────── */
@@ -1338,6 +1387,21 @@ function ensureEnglishVisual(q, i=0){
   const en = raw.replace(/[^A-Za-z0-9\s,.-]/g,' ').replace(/\s+/g,' ').trim().toLowerCase();
   return en.split(' ').filter(Boolean).length >= 3 ? en.slice(0,120) : localVisual(i);
 }
+
+/* ── 캐릭터 시트: 모든 컷 이미지 프롬프트 앞에 붙여 같은 인물로 고정 ──
+   영어만 이미지 프롬프트에 넣습니다(한글 시트는 화면 설명용으로만 저장). */
+function characterPrefix(){
+  const raw = String(S.character||'').replace(/\s+/g,' ').trim();
+  if(!raw || /[가-힣]/.test(raw)) return '';
+  return raw.replace(/[^A-Za-z0-9\s,'.-]/g,' ').replace(/\s+/g,' ').trim().slice(0,120);
+}
+function withCharacter(q, prefix){
+  const p = (prefix !== undefined) ? String(prefix||'') : characterPrefix();
+  const base = String(q||'').replace(/\s+/g,' ').trim();
+  if(!p) return base;
+  if(base.toLowerCase().includes(p.toLowerCase().slice(0,24))) return base;
+  return base ? `${p}, ${base}` : p;
+}
 function cleanSubtitle(v){
   return String(v||'').replace(/[.。!?！？"'“”‘’…]+$/g,'').replace(/\s+/g,' ').trim().slice(0,22);
 }
@@ -1346,12 +1410,18 @@ function cleanNarration(v){
 }
 function normalizeScript(data){
   const cuts = (data?.cuts || []).filter(c=>c && (c.narration || c.subtitle)).slice(0,8);
+  const sheet = String(data?.character_sheet || '').replace(/\s+/g,' ').trim().slice(0,120);
+  // 사용자가 넣은 시트가 우선, 없으면 AI가 만든 시트를 이번 대본에 바로 적용
+  const prefix = characterPrefix() || (sheet && !/[가-힣]/.test(sheet) ? sheet : '');
   return {
     title: String(data?.title||'').trim().slice(0,40) || (S.topic||'').trim().slice(0,22) || '나의 쇼츠',
+    character: sheet,
     cuts: cuts.map((c,i)=>({
       narration: cleanNarration(c.narration),
       subtitle: cleanSubtitle(c.subtitle),
-      visual_query: ensureEnglishVisual(c.visual_query, i)
+      visual_query: withCharacter(ensureEnglishVisual(c.visual_query, i), prefix),
+      effect: ['zoom_in','flash','shake'].includes(String(c.effect||'').trim()) ? String(c.effect).trim() : '',
+      sfx: ['whoosh','pop'].includes(String(c.sfx||'').trim()) ? String(c.sfx).trim() : ''
     }))
   };
 }
@@ -1447,6 +1517,10 @@ $('#btnGenerate').onclick = async ()=>{
     if(!script.cuts.length) throw new Error('대본이 비어 있습니다');
     S.title = script.title;
     S.cuts = script.cuts;
+    if(script.character && !String(S.character||'').trim()){
+      S.character = script.character;                 // AI가 만든 캐릭터 시트를 상태에 저장
+      const cs = $('#characterSheet'); if(cs) cs.value = S.character;
+    }
     $('#hookTitle').value = S.title;
     renderCuts(); renderPreview(); save();
     log.className='note ok';
@@ -1495,9 +1569,9 @@ $('#btnManual').onclick = ()=>{ startManual(); };
 function startManual(){
   if(!S.cuts.length){
     S.cuts = [
-      {narration:'', subtitle:'', visual_query:'korean city street at night, cinematic'},
-      {narration:'', subtitle:'', visual_query:'person working at desk at night, warm light'},
-      {narration:'', subtitle:'', visual_query:'hand holding phone with chart, close up'}
+      {narration:'', subtitle:'', visual_query:'korean city street at night, cinematic', effect:'', sfx:''},
+      {narration:'', subtitle:'', visual_query:'person working at desk at night, warm light', effect:'', sfx:''},
+      {narration:'', subtitle:'', visual_query:'hand holding phone with chart, close up', effect:'', sfx:''}
     ];
   }
   if(!S.title){ S.title = ($('#topic').value||'').trim().slice(0,22) || '나의 쇼츠'; }
@@ -1561,13 +1635,16 @@ function jsonToState(text){
       subtitle,
       visual_query: String(c.visual_query ?? c.visual ?? '').trim(),
       image_url: String(c.image_url ?? c.image ?? '').trim(),
-      image_fit: String(c.image_fit||'').toLowerCase().trim() === 'fill' ? 'fill' : 'blur'
+      image_fit: String(c.image_fit||'').toLowerCase().trim() === 'fill' ? 'fill' : 'blur',
+      effect: ['zoom_in','flash','shake'].includes(String(c.effect||'').toLowerCase().trim()) ? String(c.effect).toLowerCase().trim() : '',
+      sfx: ['whoosh','pop'].includes(String(c.sfx||'').toLowerCase().trim()) ? String(c.sfx).toLowerCase().trim() : ''
     };
     if(cut.narration || cut.subtitle) filled++;
     return cut;
   });
   const out = {cuts, filled};
   if(typeof meta.title === 'string' && meta.title.trim()) out.title = meta.title.trim();
+  if(typeof meta.character_sheet === 'string' && meta.character_sheet.trim()) out.character = meta.character_sheet.replace(/\s+/g,' ').trim().slice(0,120);
   if(typeof meta.tone === 'string' && meta.tone.trim()) out.tone = meta.tone.trim();
   /* 템플릿: community(=썰·커뮤니티 스킨) 만 따로, 나머지는 기본 */
   if(typeof meta.template === 'string' && meta.template.trim()){
@@ -1610,6 +1687,7 @@ function applyJsonPayload(text){
   if(next.title) S.title = next.title;
   if(next.tone) S.tone = jsonToneValue(next.tone) || next.tone;
   if(next.template) S.template = next.template;
+  if(next.character !== undefined) S.character = next.character;
   if(next.board) S.board = next.board;
   if(next.kicker !== undefined) S.kicker = next.kicker;
   if(next.cmTime !== undefined) S.cmTime = next.cmTime;
@@ -1621,6 +1699,7 @@ function applyJsonPayload(text){
   S.cuts = next.cuts;
   previewIdx = 0;
   $('#hookTitle').value = S.title || '';
+  const cs = $('#characterSheet'); if(cs) cs.value = S.character || '';
   $$('#toneChips .chip').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.tone === S.tone)));
   applyVoiceUI(); applyTemplateUI();
   renderCuts(); renderPreview(); save();
@@ -1786,13 +1865,17 @@ function payload(){
       const cut = {
         narration: c.narration.trim() || c.subtitle.trim(),
         subtitle: c.subtitle.trim() || c.narration.trim(),
-        visual_query: (c.visual_query||'').trim()
+        visual_query: withCharacter((c.visual_query||'').trim())
       };
       const url = (c.image_url||'').trim();
       if(url){ cut.image_url = url; cut.image_fit = c.image_fit || 'blur'; }
+      if(c.effect) cut.effect = c.effect;
+      if(c.sfx) cut.sfx = c.sfx;
       return cut;
     })
   };
+  const sheet = String(S.character||'').replace(/\s+/g,' ').trim();
+  if(sheet) out.character_sheet = sheet;
   if(community){
     out.board_name = (S.board || DEFAULT_BOARD).trim() || DEFAULT_BOARD;
     if((S.kicker||'').trim()) out.kicker = S.kicker.trim();
@@ -2532,6 +2615,7 @@ function init(){
   load();
   $('#topic').value = S.topic;
   $('#hookTitle').value = S.title;
+  const csEl = $('#characterSheet'); if(csEl) csEl.value = S.character || '';
   $$('#toneChips .chip').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.tone===S.tone)));
   applyVoiceUI(); applyTemplateUI();
   renderCuts(); renderPreview(); refreshKeyState(); refreshLinks();
