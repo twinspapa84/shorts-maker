@@ -2956,7 +2956,7 @@ def main() -> int:
             prompt, i, work, pexels_key,
             word=next((w for w in word_src if w), ""),
             image_url=(cut.get("image_url") or "").strip(),
-            image_fit=(cut.get("image_fit") or "blur").strip().lower(),
+            image_fit=("blur" if community else (cut.get("image_fit") or "blur").strip().lower()),
         )
         results.append(render_cut(
             index=i, total=len(cuts_in), visual=visual, visual_kind=kind,
