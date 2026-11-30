@@ -451,6 +451,27 @@
         <label class="f" for="characterSheet">캐릭터 시트 <span style="color:var(--muted);font-weight:700">(선택 · 모든 컷에 같은 인물 고정)</span></label>
         <input type="text" id="characterSheet" maxlength="120" placeholder="예) 30s korean woman, bob hair, navy suit" />
         <div class="hint">영어로 적으면 모든 컷의 이미지 프롬프트 앞에 그대로 붙어 같은 인물이 계속 나옵니다. 비워 두면 AI가 주제에 맞게 하나 만들고, 대본 JSON에도 <code>character_sheet</code>로 함께 저장돼요.</div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:10px">
+          <div style="flex:2 1 240px">
+            <label class="f" for="characterSecret">숨길 요소 <span style="color:var(--muted);font-weight:700">(선택 · 반전 전까지 가림)</span></label>
+            <input type="text" id="characterSecret" maxlength="60" placeholder="예) bald head, shiny scalp" />
+          </div>
+          <div style="flex:1 1 120px">
+            <label class="f" for="characterReveal">반전 컷</label>
+            <select id="characterReveal">
+              <option value="0">없음</option>
+              <option value="1">CUT 1</option>
+              <option value="2">CUT 2</option>
+              <option value="3">CUT 3</option>
+              <option value="4">CUT 4</option>
+              <option value="5">CUT 5</option>
+              <option value="6">CUT 6</option>
+              <option value="7">CUT 7</option>
+              <option value="8">CUT 8</option>
+            </select>
+          </div>
+        </div>
+        <div class="hint">모자 밑 대머리처럼 반전까지 숨겨야 할 요소를 영어로 적으면, 그 컷 전까지 이미지 프롬프트에서 자동으로 걷어냅니다. 컷별 옷·소품 상태는 아래 컷 편집의 <b>캐릭터 상태</b>에 적혀요.</div>
       </div>
 
       <div style="margin-top:18px">
@@ -748,7 +769,7 @@
       </div>
       <button class="btn primary block" type="button" id="jsonClip">📋 클립보드에서 바로 붙여넣기</button>
       <div class="hint" style="margin:-8px 0 0">안 되면(아이폰 홈화면 앱 등) 아래 칸을 <b>길게 눌러 붙여넣기</b> 한 뒤 <b>적용하기</b>를 누르세요.</div>
-      <textarea id="jsonText" placeholder='{&#10;  "template": "community",&#10;  "board_name": "썰랄라",&#10;  "title": "제목",&#10;  "tone": "쇼핑/리뷰 후킹",&#10;  "voice": "ko-KR-InJoonNeural",&#10;  "rate": "+12%",&#10;  "speed": 1.15,&#10;  "bgm": true,&#10;  "character_sheet": "30s korean woman, bob hair, navy suit",&#10;  "cuts": [&#10;    { "narration": "...", "subtitle": "...", "visual_query": "...", "image_url": "https://...", "image_fit": "blur", "effect": "zoom_in", "sfx": "whoosh" }&#10;  ]&#10;}' spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+      <textarea id="jsonText" placeholder='{&#10;  "template": "community",&#10;  "board_name": "썰랄라",&#10;  "title": "제목",&#10;  "tone": "쇼핑/리뷰 후킹",&#10;  "voice": "ko-KR-InJoonNeural",&#10;  "rate": "+12%",&#10;  "speed": 1.15,&#10;  "bgm": true,&#10;  "character_sheet": "30s korean woman, bob hair, navy suit",&#10;  "character_secret": "bald head",&#10;  "character_reveal": 5,&#10;  "cuts": [&#10;    { "narration": "...", "subtitle": "...", "character_state": "wearing navy cap", "visual_query": "...", "image_url": "https://...", "image_fit": "blur", "effect": "zoom_in", "sfx": "whoosh" }&#10;  ]&#10;}' spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
       <div class="note warn hidden" id="jsonErr"></div>
       <button class="btn primary block" type="button" id="jsonApply">적용하기</button>
     </div>
@@ -811,6 +832,8 @@ const S = {
   topic:'', tone:'유머 썰', voice:'ko-KR-InJoonNeural', rate:'+12%', speed:1, bgm:true,
   template:'default', board:DEFAULT_BOARD, kicker:'', cmTime:'', cmComments:'',
   character:'', // 캐릭터 시트 — 모든 컷 이미지 프롬프트 앞에 붙어 같은 인물로 고정
+  secret:'',    // 숨길 요소(영어) — 반전 컷 전까지 이미지 프롬프트에서 걷어냅니다 (예: bald head)
+  reveal:0,     // 반전 컷 번호(1부터, 0=숨길 것 없음)
   title:'', cuts:[], step:1, stage:1,
   run:null, // {id, url, number, status, conclusion}
   viewing:null, // 4단계에 지금 열어 둔 영상 {tag, url, assetId, size, releaseUrl, thumb, at}
@@ -1007,6 +1030,7 @@ function renderCuts(){
         <span class="idx">${i+1}</span>
         <span style="font-size:12.5px;font-weight:800;color:#5b6274">CUT ${i+1}</span>
         <span class="dur">약 ${estimateDur(c.narration||c.subtitle||'').toFixed(1)}초${marks(c.narration||'').trim().length>34?' · <b style="color:#d83b3b">길어요</b>':''}</span>
+        ${(S.reveal && Number(S.reveal)===i+1) ? '<span class="dur" style="color:#b54708;font-weight:800">반전 컷</span>' : ''}
         <button class="del" data-del="${i}">삭제</button>
       </div>
       <div class="cut-body">
@@ -1025,7 +1049,11 @@ function renderCuts(){
           </div>
         </div>
         <div style="display:flex; gap:10px; flex-wrap:wrap">
-          <div style="flex:3 1 260px">
+          <div style="flex:1 1 260px">
+            <span class="mini">캐릭터 상태 (영어 · 선택 — 이 컷의 옷·소품·머리)</span>
+            <input type="text" data-f="character_state" data-i="${i}" value="${esc(c.character_state||'')}" placeholder="예) wearing navy cap, grey hoodie" />
+          </div>
+          <div style="flex:2 1 230px">
             <span class="mini">상품 사진 / GIF / 영상 URL (선택)</span>
             <input type="text" data-f="image_url" data-i="${i}" value="${esc(c.image_url||'')}" placeholder="https://… .jpg / .gif / .mp4 주소를 붙여넣기" />
           </div>
@@ -1075,10 +1103,12 @@ $('#cuts').addEventListener('click', e=>{
 });
 $('#hookTitle').addEventListener('input', e=>{ S.title = e.target.value; renderPreview(); save(); });
 $('#characterSheet').addEventListener('input', e=>{ S.character = e.target.value; save(); });
+$('#characterSecret').addEventListener('input', e=>{ S.secret = e.target.value; save(); });
+$('#characterReveal').addEventListener('change', e=>{ S.reveal = Number(e.target.value) || 0; renderCuts(); save(); });
 $('#topic').addEventListener('input', e=>{ S.topic = e.target.value; save(); });
 
 $('#btnAddCut').onclick = ()=>{
-  S.cuts.push({narration:'', subtitle:'', visual_query:'', image_url:'', image_fit:'blur', effect:'', sfx:''});
+  S.cuts.push({narration:'', subtitle:'', visual_query:'', image_url:'', image_fit:'blur', effect:'', sfx:'', character_state:''});
   renderCuts(); renderPreview(); save();
 };
 $('#btnToRender').onclick = ()=>{
@@ -1278,12 +1308,19 @@ function scriptPrompt(){
 - ${sheet ? `이 캐릭터로 고정: "${sheet}"` : '주제에 어울리는 인물 하나를 정해 영어로 짧게 만들어라(예: "30s korean woman, bob hair, navy suit").'}
 - 출력 JSON의 character_sheet 에 그 인물을 영어로 적어라(나이·성별·머리·복장 정도로 6~14단어).
 - 모든 컷의 visual_query 맨 앞에 그 character_sheet 를 그대로 붙여라. 인물이 계속 같은 사람으로 보여야 한다.
-- narration에는 캐릭터 설명을 넣지 말 것.`;
+- narration에는 캐릭터 설명을 넣지 말 것.
+- cuts[i].character_state: 그 컷에서 인물이 입은 옷·쓴 소품·머리 상태를 영어 3~8단어로 적어라(예: "wearing dark navy cap, grey hoodie"). 컷마다 달라지는 부분만.
+- cuts[i].character_reveal: 반전으로 숨긴 것이 처음 드러나는 컷 번호(1부터). 없으면 0.
+- 숨길 것(예: 모자 아래 대머리)은 character_reveal 컷 전까지 character_state·visual_query 어디에도 쓰지 마라. 그 전에는 모자를 쓴 모습만 나와야 한다.
+- character_sheet 에는 숨길 요소를 쓰지 마라(반전 전 컷에도 그려지게 된다).`;
   const voiceRule = `
 [읽을 말과 화면 글자]
 - narration은 성우가 그대로 읽는다. (번역), vs, ㅋㅋ, ㄷㄷ, 이모지(👍·🔥) 같은 화면용 기호를 절대 넣지 말고 순수 구어체만 쓴다.
 - 화면 강조·기호·짧은 제목형 문구는 subtitle 에만 넣는다.
-- subtitle은 narration의 핵심만 줄인 말투로 쓰되, 너무 짧게(2~3단어) 끊지 말 것.
+- subtitle은 **그 컷 narration 을 줄인 말**이다. narration에 없는 새 문장·새 유도 문구를 subtitle에 넣지 마라(대사와 화면 글자가 따로 놀게 된다).
+- narration의 핵심 단어(숫자·고유명사·반전어)는 subtitle에도 하나 이상 남간다.
+- subtitle은 너무 짧게(2~3단어) 끊지 말 것.
+- 마지막 컷의 subtitle은 narration의 결론·반전을 그대로 담는다.
 - effect(컷 효과)와 sfx(효과음)는 빈 문자열로 둔다 — 사용자가 컷 편집 화면에서 직접 고른다.`;
   return `너는 한국 숏폼(쇼츠·릴스) 대본 작가다. 아래 주제로 9:16 세로 쇼츠 대본을 쓴다.
 
@@ -1304,7 +1341,7 @@ ${cutRule}
 - 주제에 없는 브랜드·상품·금액·숫자는 지어내지 말 것.${shopRule}${charRule}${voiceRule}
 
 JSON만 출력:
-{"title":"...","character_sheet":"...","cuts":[{"narration":"...","subtitle":"...","visual_query":"...","effect":"","sfx":""}]}`;
+{"title":"...","character_sheet":"...","character_reveal":0,"cuts":[{"narration":"...","subtitle":"...","character_state":"...","visual_query":"...","effect":"","sfx":""}]}`;
 }
 
 /* 무료 AI용 같은 형식의 짧은 프롬프트 (800토큰 한도 안에 들어가게) */
@@ -1313,13 +1350,13 @@ function scriptPromptFree(n=6){
   const charLine = sheet
     ? `- character_sheet: "${sheet}" 그대로. 모든 visual_query 맨 앞에 붙이기(같은 인물 고정).`
     : `- character_sheet: 주제에 맞는 인물 하나를 영어 6~14단어로(예: "30s korean man, short hair, gray hoodie"). 모든 visual_query 맨 앞에 그대로 붙이기.`;
-  const voiceLine = `- narration은 성우가 읽는다. (번역), vs, ㅋㅋ, ㄷㄷ, 이모지 같은 화면용 기호는 넣지 말고, 강조·기호는 subtitle 에만.\n- effect·sfx는 빈 문자열로 둔다.`;
+  const voiceLine = `- narration은 성우가 읽는다. (번역), vs, ㅋㅋ, ㄷㄷ, 이모지 같은 화면용 기호는 넣지 말고, 강조·기호는 subtitle 에만.\n- subtitle은 그 컷 narration을 줄인 말만. narration에 없는 새 문장·유도 문구 금지. 마지막 컷 subtitle은 결론·반전을 담기.\n- effect·sfx는 빈 문자열로 둔다.\n- cuts[i].character_state: 그 컷 옷·소품·머리 상태 영어 3~8단어. character_reveal 컷 전에는 숨길 것(모자 아래 대머리 등) 금지. 숨길 것 없으면 character_reveal 0.`;
   if(S.tone === '쇼핑/리뷰 후킹'){
     return `주제: ${S.topic || S.title}
 톤: 쇼핑/리뷰 후킹
 
 5컷 쇼핑 쇼츠 대본. 아래 JSON만 출력. 설명·인사말 금지.
-{"title":"훅 제목 12~22자","character_sheet":"english character","cuts":[{"narration":"15~32자 입말 한 문장","subtitle":"10~18자 입말","visual_query":"8~14 english words","effect":"","sfx":""}]}
+{"title":"훅 제목 12~22자","character_sheet":"english character","character_reveal":0,"cuts":[{"narration":"15~32자 입말 한 문장","subtitle":"10~18자 입말","character_state":"english 3-8 words","visual_query":"8~14 english words","effect":"","sfx":""}]}
 
 규칙
 - 전체 20~25초. 1컷은 2~3초로 짧게.
@@ -1338,7 +1375,7 @@ ${charLine}`;
 톤: ${S.tone}
 
 ${n}컷 쇼츠 대본. 아래 JSON만 출력. 설명·인사말·마크다운 금지.
-{"title":"훅 제목 12~22자","character_sheet":"english character","cuts":[{"narration":"15~32자 입말 한 문장","subtitle":"10~18자 입말","visual_query":"8~14 english words","effect":"","sfx":""}]}
+{"title":"훅 제목 12~22자","character_sheet":"english character","character_reveal":0,"cuts":[{"narration":"15~32자 입말 한 문장","subtitle":"10~18자 입말","character_state":"english 3-8 words","visual_query":"8~14 english words","effect":"","sfx":""}]}
 
 규칙
 - 전체 25~32초. 한 컷 3~5초.
@@ -1405,6 +1442,37 @@ function withCharacter(q, prefix){
 function cleanSubtitle(v){
   return String(v||'').replace(/[.。!?！？"'“”‘’…]+$/g,'').replace(/\s+/g,' ').trim().slice(0,22);
 }
+
+/* ── 컷별 캐릭터 상태 · 숨길 요소 가드 ─────────────────────
+   character_state(영어 3~8단어)를 이미지 프롬프트에 자동으로 합쳐 인물의 옷·모자가
+   컷마다 흔들리지 않게 하고, 반전 컷 전에는 숨길 요소(예: bald)를 걷어냅니다. */
+function statePrefix(v){
+  const raw = String(v||'').replace(/\s+/g,' ').trim();
+  if(!raw || /[가-힣]/.test(raw)) return '';
+  return raw.replace(/[^A-Za-z0-9\s,'.-]/g,' ').replace(/\s+/g,' ').trim().slice(0,90);
+}
+function mergeState(query, state){
+  const st = statePrefix(state);
+  const base = String(query||'').replace(/\s+/g,' ').trim();
+  if(!st) return base;
+  if(base.toLowerCase().includes(st.toLowerCase().slice(0,22))) return base;
+  return base ? `${st}, ${base}` : st;
+}
+function secretWords(txt){
+  return new Set((String(txt||'').toLowerCase().match(/[a-z]{3,}/g) || []));
+}
+function maskSecret(query, secret, cover){
+  const words = secretWords(secret);
+  if(!words.size) return query;
+  const frags = String(query||'').split(/\s*,\s*/).filter(Boolean);
+  const kept = frags.filter(f=>{
+    const fw = secretWords(f);
+    return ![...fw].some(w=>words.has(w));
+  });
+  if(kept.length === frags.length) return query;
+  if(cover) kept.splice(1, 0, cover);
+  return kept.join(', ');
+}
 function cleanNarration(v){
   return String(v||'').replace(/\s+/g,' ').trim().slice(0,140);
 }
@@ -1413,16 +1481,27 @@ function normalizeScript(data){
   const sheet = String(data?.character_sheet || '').replace(/\s+/g,' ').trim().slice(0,120);
   // 사용자가 넣은 시트가 우선, 없으면 AI가 만든 시트를 이번 대본에 바로 적용
   const prefix = characterPrefix() || (sheet && !/[가-힣]/.test(sheet) ? sheet : '');
+  const reveal = Number(data?.character_reveal) || 0;
+  const secret = String(S.secret || data?.character_secret || '').trim();
+  const cover = String(data?.character_cover || '').trim();
   return {
     title: String(data?.title||'').trim().slice(0,40) || (S.topic||'').trim().slice(0,22) || '나의 쇼츠',
     character: sheet,
-    cuts: cuts.map((c,i)=>({
-      narration: cleanNarration(c.narration),
-      subtitle: cleanSubtitle(c.subtitle),
-      visual_query: withCharacter(ensureEnglishVisual(c.visual_query, i), prefix),
-      effect: ['zoom_in','flash','shake'].includes(String(c.effect||'').trim()) ? String(c.effect).trim() : '',
-      sfx: ['whoosh','pop'].includes(String(c.sfx||'').trim()) ? String(c.sfx).trim() : ''
-    }))
+    reveal,
+    cuts: cuts.map((c,i)=>{
+      const state = statePrefix(c.character_state || c.state || '');
+      let q = withCharacter(ensureEnglishVisual(c.visual_query, i), prefix);
+      q = mergeState(q, state);
+      if(secret && (!reveal || i + 1 < reveal)) q = maskSecret(q, secret, cover);
+      return {
+        narration: cleanNarration(c.narration),
+        subtitle: cleanSubtitle(c.subtitle),
+        character_state: state,
+        visual_query: q,
+        effect: ['zoom_in','flash','shake'].includes(String(c.effect||'').trim()) ? String(c.effect).trim() : '',
+        sfx: ['whoosh','pop'].includes(String(c.sfx||'').trim()) ? String(c.sfx).trim() : ''
+      };
+    })
   };
 }
 
@@ -1459,6 +1538,132 @@ function templateScript(){
   };
 }
 
+/* ══════════════════════════════════════════════════════════
+   대본 검수 — 주제의 핵심 대사·반전이 다 들어갔는지 확인하고 보완
+   ① 로컬 검수(항상): 자막이 대사와 따로 놀거나 빠진 컷을 찾아냄
+   ② 결정적 보완: 자막을 대사 앞부분·끝절로 다시 만들어 대사에서 벗어나지 않게
+   ③ Gemini 키가 있으면 한 번 더 AI 감수(부분 수정) 후 재검수
+   ══════════════════════════════════════════════════════════ */
+const AUDIT_STOP = new Set(['그래서','그런데','근데','그냥','진짜','이건','저건','그건','너무','정말','결론','요즘','다들','직접','이제','여러분','해봤어','했어','하는','있는','같아','보면','부터','까지','이렇게','저렇게','뭐가','뭔가','그리고','하지만','다시','아직','바로','많이','조금','완전','이번','오늘','내가','나도','너도','여기','거기']);
+
+function auditWords(text){
+  const m = String(text||'').replace(/\*\*/g,'').match(/[가-힣A-Za-z0-9]+/g);
+  return (m||[]).filter(w=>w.length>=2 && !AUDIT_STOP.has(w));
+}
+
+/* 대사 핵심어가 화면 자막에 얼마나 들어갔는지(0~1) — 조사가 붙은 형태까지 인정 */
+function keywordCover(narration, subtitle){
+  const key = auditWords(narration);
+  const sub = marks(subtitle || '');
+  if(!key.length) return 1;
+  const hit = key.filter(w=> sub.includes(w) || sub.includes(w.slice(0, Math.max(2, w.length-1)))).length;
+  return hit / key.length;
+}
+
+function auditScript(script){
+  const issues = [];
+  (script.cuts||[]).forEach((c,i)=>{
+    const nar = marks(c.narration||'').trim();
+    const sub = marks(c.subtitle||'').trim();
+    if(!nar) issues.push({i, kind:'empty', msg:`CUT ${i+1} 나레이션이 비어 있어요`});
+    else if(!sub) issues.push({i, kind:'empty', msg:`CUT ${i+1} 자막이 비어 있어요`});
+    else {
+      const cov = keywordCover(c.narration, c.subtitle);
+      if(cov < 0.4) issues.push({i, kind:'cover', msg:`CUT ${i+1} 자막이 대사와 따로 놀아요 (핵심어 일치 ${Math.round(cov*100)}%)`});
+    }
+  });
+  const topicWords = auditWords(S.topic||'');
+  if(topicWords.length && (script.cuts||[]).length){
+    const tail = script.cuts.slice(-2).map(c=>marks(c.narration)+' '+marks(c.subtitle)).join(' ');
+    const missing = topicWords.filter(w=> !tail.includes(w.slice(0, Math.max(2, w.length-1))));
+    if(missing.length === topicWords.length){
+      issues.push({i:script.cuts.length-1, kind:'tail', msg:`주제 핵심어가 마무리에 안 들어갔어요: ${missing.slice(0,3).join(', ')}`});
+    }
+  }
+  return issues;
+}
+
+/* 대사에서 자막 만들기 — 대사의 끝절이 보통 결론·반전이라 그쪽을 남깁니다 */
+function condenseSubtitle(narration){
+  const plain = marks(narration||'').replace(/\s+/g,' ').trim();
+  if(!plain) return '';
+  if(plain.length <= 22) return plain;
+  const clauses = plain.split(/\s*[,.;!?…]\s*/).filter(Boolean);
+  if(clauses.length >= 2){
+    const tail2 = clauses.slice(-2).join(', ');
+    if(tail2.length <= 26) return tail2;
+  }
+  const words = (clauses[clauses.length-1] || plain).split(' ');
+  let out = words.join(' ');
+  while(out.length > 21 && words.length > 1){ words.shift(); out = words.join(' '); }
+  return out.slice(0,24);
+}
+
+function repairScript(script, issues){
+  const bad = new Set(issues.filter(x=>x.kind==='cover'||x.kind==='empty').map(x=>x.i));
+  let fixed = 0;
+  (script.cuts||[]).forEach((c,i)=>{
+    if(!bad.has(i)) return;
+    const sub = condenseSubtitle(c.narration);
+    if(sub && sub !== marks(c.subtitle||'').trim()){ c.subtitle = sub; fixed++; }
+  });
+  return fixed;
+}
+
+function reviewPrompt(script, issues){
+  const body = {character_sheet: script.character||'', character_reveal: Number(S.reveal)||0,
+    cuts: script.cuts.map(c=>({narration:c.narration, subtitle:c.subtitle,
+      character_state:c.character_state||'', visual_query:c.visual_query, effect:c.effect||'', sfx:c.sfx||''}))};
+  return `너는 한국 숏폼(쇼츠·릴스) 대본 감수자다. 아래 대본이 주제의 핵심 대사·반걸을 모두 담았는지 보고, 문제만 고친 JSON 하나를 출력한다.
+
+주제: ${S.topic||''}
+제목: ${script.title||''}
+대본: ${JSON.stringify(body)}
+
+발견된 문제:
+${issues.map(x=>'- '+x.msg).join('\n')}
+
+수정 규칙:
+- narration(성우가 읽는 말)은 그대로 둔다.
+- subtitle만 narration을 줄인 문장으로 고친다. narration에 없는 세 문장·유도 문구는 넣지 말 것.
+- narration의 반걸·결론·숫자는 subtitle에 남긴다. subtitle은 10~20자.
+- 주제의 핵심 대사·반걸이 빠졌으면 마지막 컷에서 살린다(새 사실을 지어내지 말 것).
+- 컷 수·순서·visual_query·effect·sfx·character_state는 그대로 유지한다.
+
+JSON만: {"title":"...","character_sheet":"...","character_reveal":0,"cuts":[{"narration":"...","subtitle":"...","character_state":"...","visual_query":"...","effect":"","sfx":""}]}`;
+}
+
+function auditLine(audit){
+  if(!audit) return '';
+  const bits = [];
+  if(audit.ai) bits.push('AI 감수 1회');
+  if(audit.fixed) bits.push(`자막 ${audit.fixed}곳을 대사에 맞춤`);
+  if(audit.left) bits.push(`확인 필요 ${audit.left}곳`);
+  if(!bits.length) return audit.issues.length ? '' : ' 검수 통과 ✓';
+  return `<br><span style="color:#3d4457">검수: ${esc(bits.join(' · '))}</span>`;
+}
+
+/* 검수 결과를 대본에 반영: 로컬 검수 → (Gemini 키가 있으면) AI 감수 → 남은 문제는 결정적 보완 */
+async function finishScript(script, source, say){
+  const issues = auditScript(script);
+  const audit = {issues, fixed:0, ai:false, left:0};
+  if(!issues.length) return {script, source, audit};
+  if(S.settings.gemini.trim()){
+    try{
+      if(say) say(`AI 검수 중… (${issues.length}군데 확인)`);
+      const data = await gemini(reviewPrompt(script, issues), {json:true, logEl:null});
+      const fixed = normalizeScript(data);
+      if(fixed.cuts.length === script.cuts.length){ script = fixed; audit.ai = true; }
+    }catch(e){
+      if(isCancelled(e)) throw new Cancelled();
+    }
+  }
+  const rest = auditScript(script);
+  audit.fixed = repairScript(script, rest);
+  audit.left = auditScript(script).length;
+  return {script, source, audit};
+}
+
 /* 대본 만들기: Gemini → 무료 AI(5컷 → 4컷) → 기본 틀 */
 async function makeScript(say){
   const key = S.settings.gemini.trim();
@@ -1466,7 +1671,7 @@ async function makeScript(say){
     try{
       const data = await gemini(scriptPrompt(), {json:true, logEl:null});
       const script = normalizeScript(data);
-      if(script.cuts.length >= 3) return {script, source:'gemini'};
+      if(script.cuts.length >= 3) return await finishScript(script, 'gemini', say);
       throw new Error('Gemini 대본이 짧습니다');
     }catch(e){
       if(isCancelled(e)) throw new Cancelled();
@@ -1481,7 +1686,7 @@ async function makeScript(say){
         {role:'user', content: scriptPromptFree(n)}
       ], {json:true, say});
       const script = normalizeScript(data);
-      if(script.cuts.length >= 3) return {script, source:'free'};
+      if(script.cuts.length >= 3) return await finishScript(script, 'free', say);
       throw new Error('SHORT_SCRIPT');
     }catch(e){
       if(isCancelled(e)) throw new Cancelled();
@@ -1491,7 +1696,7 @@ async function makeScript(say){
       break;
     }
   }
-  return {script: templateScript(), source:'template'};
+  return {script: templateScript(), source:'template', audit:{issues:[], fixed:0, ai:false, left:0}};
 }
 
 $('#btnGenerate').onclick = async ()=>{
@@ -1512,7 +1717,7 @@ $('#btnGenerate').onclick = async ()=>{
   goStep(2, 2);
   showGenBar(true, 'AI가 대본을 쓰는 중…');
   try{
-    const {script, source} = await makeScript(say);
+    const {script, source, audit} = await makeScript(say);
     if(gen && gen.cancelled) throw new Cancelled();
     if(!script.cuts.length) throw new Error('대본이 비어 있습니다');
     S.title = script.title;
@@ -1521,14 +1726,19 @@ $('#btnGenerate').onclick = async ()=>{
       S.character = script.character;                 // AI가 만든 캐릭터 시트를 상태에 저장
       const cs = $('#characterSheet'); if(cs) cs.value = S.character;
     }
+    if(!Number(S.reveal) && script.reveal){            // AI가 정한 반전 컷도 반영
+      S.reveal = Number(script.reveal) || 0;
+      const rs = $('#characterReveal'); if(rs) rs.value = String(S.reveal);
+    }
     $('#hookTitle').value = S.title;
     renderCuts(); renderPreview(); save();
     log.className='note ok';
-    log.innerHTML = source==='gemini'
+    log.innerHTML = (source==='gemini'
       ? '대본 완성! 아래에서 문장을 다듬고 렌더링하세요.'
       : source==='free'
         ? '무료 AI로 대본 완성! 문장은 편하게 고쳐 써도 돼요. (⚙에서 Gemini 키를 넣으면 문장이 더 좋아져요)'
-        : '지금은 AI가 붐비는 편이라 기본 틀로 만들었어요. 나레이션만 채워 넣으면 됩니다.';
+        : '지금은 AI가 붐비는 편이라 기본 틀로 만들었어요. 나레이션만 채워 넣으면 됩니다.')
+      + auditLine(audit);
     slog.className = source==='template' ? 'note warn' : 'note ok';
     slog.innerHTML = log.innerHTML;
     goStep(2, 1);
@@ -1633,6 +1843,7 @@ function jsonToState(text){
     const cut = {
       narration,
       subtitle,
+      character_state: String(c.character_state ?? c.state ?? '').replace(/\s+/g,' ').trim(),
       visual_query: String(c.visual_query ?? c.visual ?? '').trim(),
       image_url: String(c.image_url ?? c.image ?? '').trim(),
       image_fit: String(c.image_fit||'').toLowerCase().trim() === 'fill' ? 'fill' : 'blur',
@@ -1645,6 +1856,11 @@ function jsonToState(text){
   const out = {cuts, filled};
   if(typeof meta.title === 'string' && meta.title.trim()) out.title = meta.title.trim();
   if(typeof meta.character_sheet === 'string' && meta.character_sheet.trim()) out.character = meta.character_sheet.replace(/\s+/g,' ').trim().slice(0,120);
+  if(typeof meta.character_secret === 'string' && meta.character_secret.trim()) out.secret = meta.character_secret.replace(/\s+/g,' ').trim().slice(0,60);
+  if(meta.character_reveal !== undefined && meta.character_reveal !== null){
+    const rv = Number(meta.character_reveal);
+    out.reveal = Number.isFinite(rv) && rv > 0 ? Math.min(8, Math.round(rv)) : 0;
+  }
   if(typeof meta.tone === 'string' && meta.tone.trim()) out.tone = meta.tone.trim();
   /* 템플릿: community(=썰·커뮤니티 스킨) 만 따로, 나머지는 기본 */
   if(typeof meta.template === 'string' && meta.template.trim()){
@@ -1688,6 +1904,8 @@ function applyJsonPayload(text){
   if(next.tone) S.tone = jsonToneValue(next.tone) || next.tone;
   if(next.template) S.template = next.template;
   if(next.character !== undefined) S.character = next.character;
+  if(next.secret !== undefined) S.secret = next.secret;
+  if(next.reveal !== undefined) S.reveal = next.reveal;
   if(next.board) S.board = next.board;
   if(next.kicker !== undefined) S.kicker = next.kicker;
   if(next.cmTime !== undefined) S.cmTime = next.cmTime;
@@ -1700,6 +1918,8 @@ function applyJsonPayload(text){
   previewIdx = 0;
   $('#hookTitle').value = S.title || '';
   const cs = $('#characterSheet'); if(cs) cs.value = S.character || '';
+  const ss = $('#characterSecret'); if(ss) ss.value = S.secret || '';
+  const rs = $('#characterReveal'); if(rs && Number.isFinite(Number(S.reveal))) rs.value = String(Number(S.reveal)||0);
   $$('#toneChips .chip').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.tone === S.tone)));
   applyVoiceUI(); applyTemplateUI();
   renderCuts(); renderPreview(); save();
@@ -1867,6 +2087,8 @@ function payload(){
         subtitle: c.subtitle.trim() || c.narration.trim(),
         visual_query: withCharacter((c.visual_query||'').trim())
       };
+      const st = statePrefix(c.character_state);
+      if(st) cut.character_state = st;
       const url = (c.image_url||'').trim();
       if(url){ cut.image_url = url; cut.image_fit = c.image_fit || 'blur'; }
       if(c.effect) cut.effect = c.effect;
@@ -1876,6 +2098,11 @@ function payload(){
   };
   const sheet = String(S.character||'').replace(/\s+/g,' ').trim();
   if(sheet) out.character_sheet = sheet;
+  const secret = String(S.secret||'').replace(/\s+/g,' ').trim();
+  if(secret && Number(S.reveal) > 0){
+    out.character_secret = secret;
+    out.character_reveal = Number(S.reveal);
+  }
   if(community){
     out.board_name = (S.board || DEFAULT_BOARD).trim() || DEFAULT_BOARD;
     if((S.kicker||'').trim()) out.kicker = S.kicker.trim();
@@ -2616,6 +2843,8 @@ function init(){
   $('#topic').value = S.topic;
   $('#hookTitle').value = S.title;
   const csEl = $('#characterSheet'); if(csEl) csEl.value = S.character || '';
+  const ssEl = $('#characterSecret'); if(ssEl) ssEl.value = S.secret || '';
+  const rvEl = $('#characterReveal'); if(rvEl) rvEl.value = String(Number(S.reveal) || 0);
   $$('#toneChips .chip').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.tone===S.tone)));
   applyVoiceUI(); applyTemplateUI();
   renderCuts(); renderPreview(); refreshKeyState(); refreshLinks();

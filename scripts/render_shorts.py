@@ -4,7 +4,8 @@
 0원 쇼츠 자동 제작기 — 렌더러 v2 (퀄리티 업그레이드)
 =====================================================
 
-- 한국어 TTS(edge-tts)를 자막 덩어리마다 따로 생성 → 실제 오디오 길이를 자막 표시 시간으로 써서 싱크 100%
+- 한국어 TTS(edge-tts): 나레이션을 **문장 단위**로 읽히고(문장 사이 0.16초 쉼),
+  WordBoundary 낱말 시각으로 각 subtitle 덩어리의 시작·끝을 맞춤 (빠진 구간은 글자 비율 보간)
 - 무료 이미지(Pexels / Pollinations flux·turbo / Wikimedia / LoremFlickr / Picsum) → 그라데이션
 - 1080x1920 (9:16) 30fps, 컷마다 다른 Ken Burns 무빙
 - 하단 자막: 문장부호 우선·12~14자 호흡 단위(어절 안 쪼갬), 음성은 narration · 화면 글자는 subtitle
@@ -70,6 +71,8 @@ SUB_SIZES = (104, 96, 90, 84, 78, 72, 66)   # 기존(88~52) 대비 +18% 크게
 
 # 상품 GIF/영상이 올라가는 카드 (가운데, 하단 1200px 이하)
 CARD_MAX_W, CARD_MAX_H, CARD_BOTTOM = 972, 780, 1150   # 자막 블록과 겹치지 않는 선
+
+TAIL_LAST = 1.4         # 마지막 컷: 대사가 끝난 뒤 화면에 남기는 여운(초)
 
 ROOT = Path(__file__).resolve().parent.parent
 FONT_DIR = ROOT / "assets" / "fonts"
@@ -196,20 +199,28 @@ FALLBACK_VOICES = {
 async def _tts_async(text: str, voice: str, rate: str, out_path: Path, pitch: str = "+0Hz", volume: str = "+0%") -> list[dict]:
     import edge_tts
 
-    comm = edge_tts.Communicate(text, voice, rate=rate, pitch=pitch, volume=volume)
-    bounds: list[dict] = []
+    # 낱말별 시각(WordBoundary)을 받아야 자막을 말에 정확히 붙일 수 있습니다.
+    # edge-tts 7.x 기본값은 SentenceBoundary라서 명시하지 않으면 낱말 시각이 오지 않습니다.
+    try:
+        comm = edge_tts.Communicate(text, voice, rate=rate, pitch=pitch, volume=volume,
+                                   boundary="WordBoundary")
+    except TypeError:                      # boundary 인자가 없는 구버전
+        comm = edge_tts.Communicate(text, voice, rate=rate, pitch=pitch, volume=volume)
+    words: list[dict] = []
+    sentences: list[dict] = []
     with out_path.open("wb") as f:
         async for chunk in comm.stream():
             ctype = chunk.get("type")
             if ctype == "audio":
                 f.write(chunk["data"])
-            elif ctype == "WordBoundary":
-                bounds.append({
+            elif ctype in ("WordBoundary", "SentenceBoundary"):
+                item = {
                     "offset": float(chunk.get("offset", 0)) / 10_000_000.0,
                     "duration": float(chunk.get("duration", 0)) / 10_000_000.0,
                     "text": str(chunk.get("text") or ""),
-                })
-    return bounds
+                }
+                (words if ctype == "WordBoundary" else sentences).append(item)
+    return words or sentences
 
 
 def synthesize(text: str, voice: str, rate: str, out_path: Path, pitch: str = "+0Hz") -> list[dict]:
@@ -230,6 +241,18 @@ def synthesize(text: str, voice: str, rate: str, out_path: Path, pitch: str = "+
 
 
 TTS_SR = 24000          # edge-tts 한국어 기본 샘플레이트
+SENT_GAP = 0.16         # 문장 사이 빈틈(초) — edge-tts의 긴 정적 대신 고정
+SENT_SPLIT = re.compile(r"(?<=[.!?…])\s+")
+
+
+def split_sentences(text: str) -> list[str]:
+    """TTS용 문장 나누기 — 마침표·물음표·느낌표·말줄임표 뒤 공백에서만 끊습니다.
+    (숫자 사이 3.5 같은 소수점은 공백이 뒤따르지 않아 안전합니다.)"""
+    text = re.sub(r"\s+", " ", (text or "")).strip()
+    if not text:
+        return []
+    parts = [s.strip() for s in SENT_SPLIT.split(text) if s.strip()]
+    return parts or [text]
 
 
 def _read_wav_mono(path: Path) -> tuple[array.array, int]:
@@ -252,9 +275,10 @@ def _write_wav_mono(path: Path, samples: "array.array", sr: int) -> None:
 
 
 def trim_silence(src: Path, dst: Path, head: float = 0.05, tail: float = 0.14,
-                 thr_db: float = -45.0) -> float:
-    """TTS 앞뒤 무음/숨소리 여백만 잘라 냅고(말소리는 건드리지 않음) 길이를 돌려줍니다.
-    edge-tts는 앞뒤에 0.3~1초씩 여백을 붙이기 때문에 그대로 이어 붙이면 말이 끊깁니다."""
+                 thr_db: float = -45.0) -> tuple[float, float]:
+    """TTS 앞뒤 무음/숨소리 여백만 잘라 냅니다(말소리는 건드리지 않음).
+    edge-tts는 앞뒤에 0.3~1초씩 여백을 붙이므로 컷마다 그대로 쓰면 빈 공간이 남습니다.
+    돌려주는 값: (잘라낸 뒤 길이, 앞에서 잘라낸 시간) — WordBoundary 시각 보정에 씁니다."""
     tmp = dst.with_suffix(".raw.wav")
     run([FFMPEG, "-y", "-i", str(src), "-ac", "1", "-ar", str(TTS_SR),
          "-c:a", "pcm_s16le", str(tmp)])
@@ -273,49 +297,59 @@ def trim_silence(src: Path, dst: Path, head: float = 0.05, tail: float = 0.14,
         start, end = 0, len(samples)
     out = samples[start:end]
     _write_wav_mono(dst, out, sr)
-    return len(out) / float(sr)
+    return len(out) / float(sr), start / float(sr)
 
 
-def synthesize_chunks(texts: list[str], voice: str, rate: str, work: Path, idx: int,
-                      pitch: str = "+0Hz") -> tuple[list[Path], list[float]] | None:
-    """자막 덩어리마다 따로 TTS를 만들어 (파일 목록, 실제 길이 목록) 을 돌려줍니다.
-    앞뒤 여백을 잘라 낸 길이가 곧 자막 표시 시간이 되므로 싱크가 정확히 맞습니다.
-    한 조각이라도 실패하면 None — 호출쪽이 컷 전체 합성으로 안전하게 되돌아갑니다."""
-    if not texts or any(not t.strip() for t in texts):
-        return None
-    paths: list[Path] = []
-    durs: list[float] = []
-    for k, text in enumerate(texts):
-        if k:
-            time.sleep(0.2)          # 덩어리 N번 호출로 edge-tts 한도를 건드리지 않게 살짝 쉼
-        raw = work / f"voice_{idx:02d}_{k}.mp3"
-        clean = work / f"voice_{idx:02d}_{k}.wav"
-        try:
-            synthesize(text, voice, rate, raw, pitch=pitch)
-            d = trim_silence(raw, clean)
-        except Exception as e:  # noqa: BLE001
-            log(f"  덩어리 TTS 실패({k + 1}/{len(texts)}): {e}")
-            return None
-        if d <= 0.08:
-            log(f"  덩어리 TTS 길이 이상({k + 1}/{len(texts)}: {d:.2f}s)")
-            return None
-        paths.append(clean)
-        durs.append(d)
-    return paths, durs
+def synthesize_cut(text: str, voice: str, rate: str, out_mp3: Path,
+                   pitch: str = "+0Hz") -> tuple[list[dict], float, Path]:
+    """나레이션을 **문장 단위**로 읽히고, 문장 사이 빈틈만 일정하게(0.16초) 이어 붙입니다.
 
+    · 자막 덩어리(14자)마다 쪼개 합성하면 문장 중간에서 호흡·억양이 리셋되어 목소리가 뚝 끊깁니다.
+    · 컷 전체를 한 번에 읽히면 자연스럽지만 edge-tts가 문장 사이에 1초 넘는 정적을 넣어 템포가 무너집니다.
+    → 문장 경계에서만 나누고 사이 쉼을 0.16초로 고정합니다.
+    시각은 edge-tts WordBoundary(낱말별 실제 시각)를 문장별로 이어 붙여 만듭니다.
 
-def concat_audio(paths: list[Path], out_path: Path, work: Path) -> float:
-    """덩어리 오디오를 샘플 단위로 빈틈없이 이어 붙입니다(재인코딩·간격 없음)."""
-    if not paths:
-        raise RuntimeError("이어 붙일 오디오가 없습니다")
+    반환: (문장 쉼을 반영한 WordBoundary 목록, 무음 정리 후 길이, 합친 WAV 경로)
+    """
+    sentences = split_sentences(text) or [text.strip()]
     merged = array.array("h")
     sr = TTS_SR
-    for p in paths:
-        samples, s = _read_wav_mono(p)
-        sr = s
-        merged.extend(samples)
-    _write_wav_mono(out_path, merged, sr)
-    return len(merged) / float(sr)
+    bounds: list[dict] = []
+    offset = 0.0
+    try:
+        for k, sent in enumerate(sentences):
+            raw = out_mp3.with_name(f"{out_mp3.stem}_s{k}.mp3")
+            clean = raw.with_suffix(".wav")
+            if k:
+                time.sleep(0.12)          # 문장 수만큼만 호출 — edge-tts 한도를 건드리지 않게
+            sb = synthesize(sent, voice, rate, raw, pitch=pitch)
+            dur, head_off = trim_silence(raw, clean)
+            if dur <= 0.08:
+                raise RuntimeError(f"문장 오디오 길이 이상({dur:.2f}s)")
+            for b in sb:
+                bounds.append({
+                    "offset": offset + max(0.0, float(b.get("offset", 0.0)) - head_off),
+                    "duration": float(b.get("duration", 0.0) or 0.0),
+                    "text": str(b.get("text") or ""),
+                })
+            samples, sr = _read_wav_mono(clean)
+            merged.extend(samples)
+            offset += len(samples) / float(sr)
+            if k < len(sentences) - 1:
+                merged.extend(array.array("h", [0] * int(SENT_GAP * sr)))
+                offset += SENT_GAP
+    except Exception as e:  # noqa: BLE001
+        log(f"  문장 단위 TTS 실패 → 컷 전체로 다시 시도합니다: {e}")
+        sb = synthesize(text, voice, rate, out_mp3, pitch=pitch)
+        dur, head_off = trim_silence(out_mp3, out_mp3.with_suffix(".clean.wav"))
+        shifted = [{"offset": max(0.0, float(b.get("offset", 0.0)) - head_off),
+                    "duration": float(b.get("duration", 0.0) or 0.0),
+                    "text": str(b.get("text") or "")} for b in sb]
+        return shifted, dur, out_mp3.with_suffix(".clean.wav")
+
+    audio_path = out_mp3.with_name(f"{out_mp3.stem}.wav")
+    _write_wav_mono(audio_path, merged, sr)
+    return bounds, len(merged) / float(sr), audio_path
 
 
 # ----------------------------------------------------------------------------
@@ -1483,10 +1517,61 @@ def make_subtitle_strip(chunk, font, dest: Path) -> Path:
 # 자막 호흡 분할 · 타이밍
 #   · 쉼표·마침표·물음표·느낌표·말줄임표 같은 문장부호를 최우선 분할 지점으로 삼고
 #   · 한 덩어리는 12~14자 내외, 한국어 어절(단어) 중간은 절대 자르지 않습니다.
+#   · 따옴표("…" '…' “…” 등) 안은 자르지 않습니다 — 인용 대사는 한 장면으로 읽혀야 합니다.
+#   · 조사(은·는·이·가…)나 어미로 시작하는 자막은 앞 조각에 붙입니다.
 # ----------------------------------------------------------------------------
 CHUNK_MAX_LEN = 14          # 자막 한 덩어리 목표 길이(글자)
 CHUNK_MIN_LEN = 4           # 이보다 짧은 조각은 앞 조각과 합칩니다
+CHUNK_MERGE_SLACK = 2       # 합칠 때 허용하는 초과 길이(+2자)
 CLAUSE_END = re.compile(r"[,.;?!…~:、。？！\u2026\u00b7]$")   # 절을 끝내는 문장부호
+
+# 짝이 맞는 따옴표 — 안쪽에서는 자막을 자르지 않습니다
+QUOTE_PAIRS = {"'": "'", '"': '"', "“": "”", "‘": "’", "「": "」", "『": "』", "《": "》"}
+
+# 자막 첫 낱말이 이것과 똑같으면 조사·어미가 줄머리에 홀로 선 것 — 앞 조각에 붙입니다
+PARTICLE_TOKENS = {
+    "은", "는", "이", "가", "을", "를", "에", "의", "도", "만", "과", "와", "로", "으로",
+    "서", "께", "께서", "부터", "까지", "처럼", "보다", "밖에", "조차", "마저", "나", "랑",
+    "이랑", "야", "죠", "요", "고", "며", "면", "니", "냐", "래", "게", "지", "다가",
+    "이네", "이야", "이에요", "예요", "입니다", "합니다", "했다", "한다", "해서", "하면",
+    "해도", "했는데", "는데", "지만", "니까", "거든", "잖아", "더라", "습니다", "라고",
+}
+
+
+def quote_flags(plain: str) -> list[bool]:
+    """글자별 '따옴표 안' 여부. 여는·닫는 따옴표 글자 자체도 안쪽으로 봅니다."""
+    flags = [False] * len(plain)
+    closer = ""
+    for i, ch in enumerate(plain):
+        if not closer and ch in QUOTE_PAIRS:
+            closer = QUOTE_PAIRS[ch]
+            flags[i] = True
+            continue
+        if closer:
+            flags[i] = True
+            if ch == closer:
+                closer = ""
+    return flags
+
+
+def _token_start_offsets(tokens: list[tuple[str, list[bool]]]) -> list[int]:
+    offs: list[int] = []
+    acc = 0
+    for i, (w, _st) in enumerate(tokens):
+        if i:
+            acc += 1
+        offs.append(acc)
+        acc += len(w)
+    return offs
+
+
+def protected_boundaries(tokens: list[tuple[str, list[bool]]]) -> set[int]:
+    """이 낱말 앞에서 자르면 안 되는 위치(따옴표 안) 모음."""
+    if not tokens:
+        return set()
+    flags = quote_flags(tokens_plain(tokens))
+    offs = _token_start_offsets(tokens)
+    return {i for i in range(1, len(tokens)) if offs[i] < len(flags) and flags[offs[i]]}
 
 
 def split_tokens_into(tokens: list[tuple[str, list[bool]]], n: int) -> list[list[tuple[str, list[bool]]]]:
@@ -1521,15 +1606,85 @@ def split_tokens_into(tokens: list[tuple[str, list[bool]]], n: int) -> list[list
 
 
 def _split_balanced(tokens: list[tuple[str, list[bool]]], max_len: int) -> list[list[tuple[str, list[bool]]]]:
-    """한 절이 max_len보다 길 때, 어절 경계에서 고르게 나눕니다(단어는 절대 쪼개지 않음)."""
+    """한 절이 max_len보다 길 때, 어절 경계에서 고르게 나눕니다.
+    단어는 절대 쪼개지 않고, 따옴표 안은 아예 자르지 않습니다(그만큼 길어도 한 장면)."""
     total = len(tokens_plain(tokens))
-    k = max(2, math.ceil(total / max_len))
-    while k < len(tokens):
-        parts = split_tokens_into(tokens, k)
-        if all(len(tokens_plain(p)) <= max_len for p in parts):
-            return parts
-        k += 1
-    return split_tokens_into(tokens, len(tokens))       # 낱말이 max_len보다 긴 극단적 경우만
+    blocked = protected_boundaries(tokens)
+    allowed = [i for i in range(1, len(tokens)) if i not in blocked]
+    if not allowed:
+        return [tokens]
+    # 길이 제한을 조금씩 풀어 가며 허용된 지점에서 고르게 나눕니다
+    for slack in (0, 2, 4, 6):
+        kk = max(2, math.ceil(total / (max_len + slack)))
+        while kk <= len(allowed) + 1:
+            parts = split_tokens_into_allowed(tokens, kk, allowed)
+            if parts and all(len(tokens_plain(p)) <= max_len + slack for p in parts):
+                return parts
+            kk += 1
+    return [tokens]
+
+
+def split_tokens_into_allowed(tokens, n: int, allowed: list[int]):
+    """허용된 경계만 써서 n덩어리로 고르게 나눕니다. 불가능하면 None."""
+    if n <= 1:
+        return [tokens]
+    if len(allowed) < n - 1:
+        return None
+    ends = _token_end_offsets(tokens)
+    total = ends[-1] if ends else 0
+    picks: list[int] = []
+    lo = 0
+    for j in range(1, n):
+        cand = [i for i in allowed if i > lo and i not in picks]
+        if not cand or len(cand) < n - j:
+            return None
+        best = min(cand, key=lambda i: abs(ends[i - 1] - total * j / n))
+        picks.append(best)
+        lo = best
+    if len(set(picks)) != n - 1:
+        return None
+    return _apply_cuts(tokens, sorted(picks))
+
+
+def _token_end_offsets(tokens) -> list[int]:
+    ends: list[int] = []
+    acc = 0
+    for i, (w, _st) in enumerate(tokens):
+        if i:
+            acc += 1
+        acc += len(w)
+        ends.append(acc)
+    return ends
+
+
+def _apply_cuts(tokens, cuts: list[int]) -> list[list[tuple[str, list[bool]]]]:
+    parts: list[list[tuple[str, list[bool]]]] = []
+    start = 0
+    for c in sorted(cuts):
+        parts.append(tokens[start:c])
+        start = c
+    parts.append(tokens[start:])
+    return [p for p in parts if p]
+
+
+def _starts_with_particle(chunk: list[tuple[str, list[bool]]]) -> bool:
+    if not chunk:
+        return False
+    return chunk[0][0].strip() in PARTICLE_TOKENS
+
+
+def _merge_particle_starts(merged: list[list[tuple[str, list[bool]]]],
+                           max_len: int) -> list[list[tuple[str, list[bool]]]]:
+    """조사·어미로 시작하는 조각은 앞 조각에 붙입니다(2~6자 초과는 감수)."""
+    out: list[list[tuple[str, list[bool]]]] = []
+    for part in merged:
+        if out and _starts_with_particle(part):
+            joined = out[-1] + part
+            if len(tokens_plain(joined)) <= max_len + 6:
+                out[-1] = joined
+                continue
+        out.append(part)
+    return out
 
 
 def split_chunks_tokens(tokens: list[tuple[str, list[bool]]],
@@ -1545,12 +1700,14 @@ def split_chunks_tokens(tokens: list[tuple[str, list[bool]]],
     if len(tokens_plain(tokens)) <= max_len:
         return [tokens]
 
-    # ① 문장부호 단위로 절을 나눕니다(부호는 앞 절에 남김)
+    blocked = protected_boundaries(tokens)
+
+    # ① 문장부호 단위로 절을 나눕니다(부호는 앞 절에 남김 · 따옴표 안 부호는 무시)
     clauses: list[list[tuple[str, list[bool]]]] = []
     cur: list[tuple[str, list[bool]]] = []
-    for tok in tokens:
+    for i, tok in enumerate(tokens):
         cur.append(tok)
-        if CLAUSE_END.search(tok[0]):
+        if CLAUSE_END.search(tok[0]) and (i + 1) not in blocked and i + 1 < len(tokens):
             clauses.append(cur)
             cur = []
     if cur:
@@ -1573,7 +1730,7 @@ def split_chunks_tokens(tokens: list[tuple[str, list[bool]]],
             prev_len = len(tokens_plain(prev))
             prev_closed = bool(CLAUSE_END.search(prev[-1][0]))
             if (plen < CHUNK_MIN_LEN and not prev_closed
-                    and prev_len + plen + 1 <= max_len + 2):
+                    and prev_len + plen + 1 <= max_len + CHUNK_MERGE_SLACK):
                 merged[-1] = prev + part
                 continue
         merged.append(part)
@@ -1582,7 +1739,7 @@ def split_chunks_tokens(tokens: list[tuple[str, list[bool]]],
     if len(merged) >= 2 and len(tokens_plain(merged[-1])) < CHUNK_MIN_LEN:
         tail_len = len(tokens_plain(merged[-1]))
         head_len = len(tokens_plain(merged[-2]))
-        if head_len + tail_len + 1 <= max_len + 2 and not CLAUSE_END.search(merged[-2][-1][0]):
+        if head_len + tail_len + 1 <= max_len + CHUNK_MERGE_SLACK and not CLAUSE_END.search(merged[-2][-1][0]):
             merged[-2] = merged[-2] + merged[-1]
             merged.pop()
 
@@ -1597,13 +1754,14 @@ def split_chunks_tokens(tokens: list[tuple[str, list[bool]]],
         if plen < CHUNK_MIN_LEN and i + 1 < len(merged):
             nxt = merged[i + 1]
             nlen = len(tokens_plain(nxt))
-            if plen + nlen + 1 <= max_len + 2:
+            if plen + nlen + 1 <= max_len + CHUNK_MERGE_SLACK:
                 merged2.append(part + nxt)
                 skip = True
                 continue
         merged2.append(part)
 
-    return [p for p in merged2 if p]
+    # ④ 조사·어미로 시작하는 조각은 앞 조각에 붙입니다
+    return [p for p in _merge_particle_starts(merged2, max_len) if p]
 
 
 def split_chunks(text: str, max_len: int = CHUNK_MAX_LEN) -> list[str]:
@@ -1611,70 +1769,156 @@ def split_chunks(text: str, max_len: int = CHUNK_MAX_LEN) -> list[str]:
     return [tokens_plain(c) for c in split_chunks_tokens(parse_tokens(text), max_len=max_len)]
 
 
-def chunk_timings(parts: list[str], voice_dur: float, dur: float) -> list[tuple[float, float]]:
-    """말 속도에 맞춰 조각별 표시 구간을 배분합니다(글자 수 + 쉼표 가중)."""
+def _norm_stream(text: str) -> str:
+    """비교용 글자 스트림 — 한글·영숫자만 남기고 소문자로."""
+    return re.sub(r"[^가-힣A-Za-z0-9]", "", strip_marks(text or "")).lower()
+
+
+def narration_char_times(nar_text: str, bounds: list[dict], voice_dur: float) -> list[float]:
+    """나레이션 글자마다 '말해지는 시각'을 만듭니다.
+
+    edge-tts WordBoundary(낱말별 실제 시각)를 쭉 이어 붙이고,
+    경계가 빠진 구간(숫자·기호 차이, 일부 낱말 누락)은 글자 수 비율로 보간합니다.
+    """
+    stream = _norm_stream(nar_text)
+    n = len(stream)
+    if n == 0:
+        return []
+    times: list[float | None] = [None] * n
+    pos = 0
+    for b in bounds or []:
+        bn = _norm_stream(str(b.get("text") or ""))
+        if not bn:
+            continue
+        j = stream.find(bn, pos)
+        if j < 0:
+            j = stream.find(bn[:max(1, len(bn) // 2)], pos)
+        if j < 0:
+            continue
+        st = max(0.0, float(b.get("offset") or 0.0))
+        dur = float(b.get("duration") or 0.0)
+        if dur <= 0:
+            dur = max(0.10, 0.070 * len(bn))
+        for k in range(min(len(bn), n - j)):
+            times[j + k] = st + dur * k / max(len(bn), 1)
+        pos = j + len(bn)
+
+    known = [i for i, t in enumerate(times) if t is not None]
+    if not known:
+        return [voice_dur * i / n for i in range(n)]
+
+    first = known[0]
+    for i in range(first):
+        times[i] = max(0.0, float(times[first]) - 0.045 * (first - i))
+    for a, b in zip(known, known[1:]):
+        if b - a <= 1:
+            continue
+        t0 = float(times[a]) + 0.045
+        t1 = float(times[b])
+        if t1 <= t0:
+            t1 = t0 + 0.05
+        for k in range(a + 1, b):
+            times[k] = t0 + (t1 - t0) * (k - a) / (b - a)
+    last = known[-1]
+    step = max(0.045, (voice_dur - float(times[last])) / max(n - last, 1))
+    for i in range(last + 1, n):
+        times[i] = float(times[last]) + step * (i - last)
+
+    out = [min(max(float(t), 0.0), max(voice_dur - 0.02, 0.0)) for t in times if t is not None]
+    for i in range(1, n):
+        if out[i] < out[i - 1]:
+            out[i] = out[i - 1]
+    return out
+
+
+def subtitle_times(parts: list[str], nar_text: str, bounds: list[dict],
+                   voice_dur: float, dur: float, *, min_show: float = 0.42) -> list[tuple[float, float]]:
+    """화면 자막 덩어리별 (시작, 끝) 시각.
+
+    · 자막 글자를 나레이션 글자에 대어(SequenceMatcher) 실제 말해지는 시각을 찾고
+    · 못 찾은 조각은 이웃 조각 시각 사이를 비율로 메우고
+    · 자막은 다음 자막이 뜰 때까지 유지(빈틈 0초)
+    · 마지막 자막은 컷 끝(엔딩 여운)까지 유지 — 끝 시간을 cut_duration으로 연장
+    """
+    parts = [p for p in (parts or []) if p and p.strip()]
     if not parts:
         return []
-    weights = []
-    for p in parts:
-        w = max(len(re.sub(r"\s", "", p)), 1)
-        if re.search(r"[,.?!~]", p):
-            w += 1.5
-        weights.append(w)
-    total_w = sum(weights)
+    n = len(parts)
+    if n == 1:
+        return [(0.0, round(dur, 3))]
+
+    nar = _norm_stream(nar_text)
+    char_t = narration_char_times(nar_text, bounds, voice_dur)
+
+    disp = ""
+    owner: list[int] = []
+    for k, p in enumerate(parts):
+        s = _norm_stream(p)
+        disp += s
+        owner += [k] * len(s)
+
+    raw: list[float | None] = [None] * n
+    if disp and nar:
+        import difflib
+
+        sm = difflib.SequenceMatcher(None, disp, nar, autojunk=False)
+        for a, b, size in sm.get_matching_blocks():
+            for k in range(size):
+                ni = b + k
+                if ni >= len(char_t):
+                    continue
+                oi = owner[a + k]
+                t = char_t[ni]
+                if raw[oi] is None or t < raw[oi]:
+                    raw[oi] = t
+
+    known = [k for k in range(n) if raw[k] is not None]
+    starts: list[float] = [0.0] * n
+    if not known:
+        starts = [voice_dur * k / n for k in range(n)]
+    else:
+        for k in range(n):
+            if raw[k] is not None:
+                starts[k] = float(raw[k])
+        first = known[0]
+        for k in range(first):
+            starts[k] = max(0.0, starts[first] * (k / first))
+        for a, b in zip(known, known[1:]):
+            if b - a <= 1:
+                continue
+            t0, t1 = starts[a], starts[b]
+            for k in range(a + 1, b):
+                starts[k] = t0 + (t1 - t0) * (k - a) / (b - a)
+        lastk = known[-1]
+        if lastk < n - 1:
+            step = max(0.45, (voice_dur - starts[lastk]) / (n - lastk))
+            for k in range(lastk + 1, n):
+                starts[k] = starts[lastk] + step * (k - lastk)
+
+    cap = max(dur - 0.05 * 1, 0.1)
+    starts = [min(max(0.0, s), cap) for s in starts]
+    starts[0] = 0.0
+    for k in range(1, n):
+        if starts[k] < starts[k - 1]:
+            starts[k] = starts[k - 1]
+
+    # 너무 빨리 스쳐 가는 자막은 앞 자막에서 시간을 조금 떼어 와 최소 표시 시간을 지킵니다
+    for k in range(n - 1, 0, -1):
+        if starts[k] - starts[k - 1] < min_show:
+            starts[k - 1] = max(0.0, starts[k] - min_show)
+    starts[0] = 0.0
+    for k in range(1, n):
+        if starts[k] < starts[k - 1]:
+            starts[k] = starts[k - 1]
+
     out: list[tuple[float, float]] = []
-    acc = 0.0
-    for w in weights:
-        start = voice_dur * acc / total_w
-        acc += w
-        end = voice_dur * acc / total_w
-        out.append([start, end])  # type: ignore[arg-type]
-    # 첫 조각은 즉시, 다음 조각은 살짝 먼저 떠서 말과 맞물리게
-    out = [[max(0.0, s - 0.06), e] for s, e in out]
-    s, e = out[-1]
-    out[-1] = [s, min(e + 0.22, dur - 0.05)]
-    for i in range(len(out) - 1):
-        out[i][1] = min(out[i][1] + 0.02, out[i + 1][0])
-    return [(round(a, 3), round(b, 3)) for a, b in out]
-
-
-def chunk_timings_from_bounds(
-    parts: list[str], bounds: list[dict], voice_dur: float, dur: float
-) -> list[tuple[float, float]]:
-    """edge-tts WordBoundary 타임스탬프에 자막 조각 시작·끝 시각을 정확히 맞춥니다."""
-    if not parts:
-        return []
-    if len(parts) == 1:
-        return [(0.0, dur)]
-    if not bounds:
-        return chunk_timings(parts, voice_dur, dur)
-
-    def norm(s: str) -> str:
-        return re.sub(r"[^가-힣A-Za-z0-9]", "", s)
-
-    b_norms = [norm(b.get("text", "")) for b in bounds]
-    b_lens = [max(len(t), 1) for t in b_norms]
-    total_b_chars = sum(b_lens)
-    p_norms = [norm(p) for p in parts]
-    total_p_chars = max(sum(len(p) for p in p_norms), 1)
-
-    starts: list[float] = [0.0]
-    acc_p = 0
-    b_idx = 0
-    acc_b = 0
-    for k in range(1, len(parts)):
-        acc_p += len(p_norms[k - 1])
-        target_b = total_b_chars * (acc_p / total_p_chars)
-        while b_idx < len(bounds) - 1 and acc_b + b_lens[b_idx] * 0.5 < target_b:
-            acc_b += b_lens[b_idx]
-            b_idx += 1
-        st = max(starts[-1] + 0.15, float(bounds[b_idx]["offset"]))
-        starts.append(min(st, max(dur - 0.25 * (len(parts) - k), starts[-1] + 0.15)))
-
-    out: list[tuple[float, float]] = []
-    for k, st in enumerate(starts):
-        ed = starts[k + 1] if k + 1 < len(starts) else dur
-        out.append((round(st, 3), round(max(ed, st + 0.15), 3)))
+    for k in range(n):
+        s = round(starts[k], 3)
+        e = round(starts[k + 1], 3) if k + 1 < n else round(dur, 3)
+        if e <= s:
+            e = round(min(s + 0.05, dur), 3)
+        out.append((s, e))
+    out[-1] = (out[-1][0], round(dur, 3))       # 마지막 자막은 여운 끝까지
     return out
 
 
@@ -2083,6 +2327,7 @@ def render_cut(
     effect: str = "",
     sfx: str = "",
     speed: float = 1.0,
+    character_state: str = "",
 ) -> dict:
     idx = index
     is_last = idx == total - 1
@@ -2100,44 +2345,24 @@ def render_cut(
     disp_tokens = parse_tokens(disp_src) or nar_tokens
 
     chunk_max = CM_CHUNK_LEN if community else CHUNK_MAX_LEN
-    chunks = split_chunks_tokens(nar_tokens, max_len=chunk_max) or [nar_tokens]
-    chunk_texts = [tokens_plain(c) for c in chunks]
+    nar_chunks = split_chunks_tokens(nar_tokens, max_len=chunk_max) or [nar_tokens]
+    chunk_texts = [tokens_plain(c) for c in nar_chunks]
 
-    # ── 덩어리별 TTS → 실제 길이를 그대로 자막 표시 시간으로 (싱크 100%) ──
-    audio_path = work / f"voice_{idx:02d}.mp3"
-    log(f"[{idx + 1}/{total}] 음성 생성 중… ({len(chunks)}조각)")
-    voiced = synthesize_chunks(chunk_texts, voice, rate, work, idx, pitch) if len(chunks) > 1 else None
-    bounds: list[dict] = []
-    if voiced:
-        audio_paths, chunk_durs = voiced
-        audio_path = work / f"voice_{idx:02d}.wav"
-        voice_dur = concat_audio(audio_paths, audio_path, work)
-        spans: list[tuple[float, float]] = []
-        acc = 0.0
-        for d in chunk_durs:
-            spans.append((acc, acc + d))
-            acc += d
-        if spans:
-            spans[-1] = (spans[-1][0], voice_dur)
-    else:
-        # 안전 fallback: 컷 전체를 한 번에 합성하고 WordBoundary로 근사 배분
-        bounds = synthesize(tts_text, voice, rate, audio_path, pitch=pitch)
-        voice_dur = audio_duration(audio_path)
-        spans = [(0.0, voice_dur)] if len(chunks) == 1 else []
+    # ── 음성은 컷 단위로 한 번에 (문장 중간에서 목소리가 끊기지 않도록) ──
+    raw_audio = work / f"voice_{idx:02d}.mp3"
+    sents = split_sentences(tts_text)
+    log(f"[{idx + 1}/{total}] 음성 생성 중… (문장 {len(sents)}개)")
+    bounds, voice_dur, audio_path = synthesize_cut(tts_text, voice, rate, raw_audio, pitch=pitch)
+    if not bounds:
+        log("  WordBoundary 없음 — 글자 수 비율로 자막 시간을 배분합니다")
 
-    pad_after = (1.4 * speed) if is_last else (0.24 if idx == 0 else 0.3)
+    pad_after = (TAIL_LAST * speed) if is_last else (0.24 if idx == 0 else 0.3)
     dur = round(max(voice_dur + pad_after, 1.6), 3)
-    if not spans:
-        spans = chunk_timings_from_bounds([tokens_plain(c) for c in chunks], bounds, voice_dur, dur)
 
-    # ── 화면 자막도 같은 개수로 나눠 오디오 덩어리에 1:1 매핑 ──
-    disp_groups = split_tokens_into(disp_tokens, len(chunks)) or [disp_tokens]
-    m, n = len(disp_groups), len(spans)
-    times: list[tuple[float, float]] = []
-    for j in range(m):
-        i0 = 0 if m == 1 else int(round(j * n / m))
-        i1 = min(n, max(i0 + 1, n if j == m - 1 else int(round((j + 1) * n / m))))
-        times.append((round(spans[i0][0], 3), round(spans[i1 - 1][1], 3)))
+    # ── 화면 자막: subtitle을 호흡 단위(최대 14자)로 나누고 WordBoundary로 말 시각에 맞춤 ──
+    disp_groups = split_chunks_tokens(disp_tokens, max_len=chunk_max) or [disp_tokens]
+    times = subtitle_times([tokens_plain(g) for g in disp_groups],
+                           tts_text, bounds, voice_dur, dur)
 
     font = sub_font or (pick_community_font([tokens_plain(g) for g in disp_groups]) if community
                         else pick_sub_font([tokens_plain(g) for g in disp_groups]))
@@ -2346,13 +2571,16 @@ def render_cut(
         "index": idx + 1,
         "narration": tts_text,
         "subtitle": subtitle,
-        "chunks": [tokens_plain(c) for c in chunks],
+        "chunks": [tokens_plain(c) for c in nar_chunks],
         "subtitle_chunks": [tokens_plain(g) for g in disp_groups],
         "effect": (effect or "").strip().lower(),
         "sfx": (sfx or "").strip().lower(),
         "subtitle_times": [[s, e] for s, e in times],
         "duration": dur,
         "voice_seconds": round(voice_dur, 2),
+        "voice_mode": "cut",
+        "tail_seconds": round(dur - voice_dur, 2),
+        "character_state": character_state,
         "visual_source": visual_kind,
         "file": str(out),
     }
@@ -2462,6 +2690,175 @@ def make_thumbnail(video: Path, dest: Path) -> None:
 
 
 # ----------------------------------------------------------------------------
+# 캐릭터 상태 · 숨길 요소 가드 (반전 전 노출 방지)
+#   · character_sheet = 인물 기본 생김새(모든 컷 공통)
+#   · cuts[].character_state = 그 컷의 옷·소품·머리 상태(영어, 3~8단어)
+#   · character_secret/character_reveal = 반전 컷 전까지 프롬프트에서 걷어낼 요소
+# ----------------------------------------------------------------------------
+def merge_character_state(prompt: str, sheet: str, state: str) -> str:
+    """이미지 프롬프트 = 캐릭터 시트 + 컷별 상태 + 장면.
+    컷마다 같은 옷·같은 모자를 쓰게 하려면 상태값을 프롬프트에 자동으로 합쳐야 합니다."""
+    base = re.sub(r"\s+", " ", str(prompt or "")).strip()
+    sheet = re.sub(r"\s+", " ", str(sheet or "")).strip()
+    state = re.sub(r"\s+", " ", str(state or "")).strip()
+    if not state or re.search(r"[가-힣]", state):
+        return base
+    state = re.sub(r"[^A-Za-z0-9\s,'.-]", " ", state)
+    state = re.sub(r"\s+", " ", state).strip(" ,")
+    if not state:
+        return base
+    if state.lower()[:22] in base.lower():
+        return base
+    if sheet and base.lower().startswith(sheet.lower()[:24]):
+        rest = base[len(sheet):].lstrip(" ,")
+        return ", ".join(p for p in (sheet, state, rest) if p)
+    return f"{state}, {base}" if base else state
+
+
+def mask_secret(prompt: str, secret: str, cover: str = "") -> tuple[str, bool]:
+    """아직 반전 전인 컷의 프롬프트에서 숨길 요소(예: bald, scar)를 걷어냅니다.
+    걷어낸 자리에는 cover(예: wearing dark navy cap)를 넣어 인물이 흔들리지 않게 합니다."""
+    secret = str(secret or "").strip()
+    if not secret:
+        return prompt, False
+    words = {w.lower() for w in re.findall(r"[A-Za-z]{3,}", secret)}
+    if not words:
+        return prompt, False
+    frags = [f.strip() for f in re.split(r"[,;]", str(prompt or "")) if f.strip()]
+    kept: list[str] = []
+    hit = False
+    for f in frags:
+        fw = {w.lower() for w in re.findall(r"[A-Za-z]{3,}", f)}
+        if fw & words:
+            hit = True
+            continue
+        kept.append(f)
+    if not hit:
+        return prompt, False
+    cover = re.sub(r"\s+", " ", str(cover or "")).strip()
+    if cover:
+        kept.insert(1 if kept else 0, cover)
+    return ", ".join(kept), True
+
+
+# ----------------------------------------------------------------------------
+# 자동 품질 검사 (manifest.qc_warnings · 콘솔 · GitHub Actions 요약)
+# ----------------------------------------------------------------------------
+KEY_STOP = {
+    "그래서", "그런데", "근데", "그냥", "진짜", "이건", "저건", "그건", "너무", "정말", "결론",
+    "요즘", "다들", "직접", "이제", "여러분", "해봤어", "했어", "하는", "있는", "같아", "보면",
+    "부터", "까지", "이렇게", "저렇게", "뭐가", "뭔가", "그리고", "하지만", "다시", "아직",
+    "바로", "많이", "조금", "완전", "이번", "오늘", "내가", "나도", "너도", "여기", "거기",
+}
+
+
+def content_words(text: str) -> list[str]:
+    words = re.findall(r"[가-힣A-Za-z0-9]+", strip_marks(text or ""))
+    return [w for w in words if len(w) >= 2 and w not in KEY_STOP]
+
+
+def _word_in(word: str, haystack: str) -> bool:
+    stem = word[:max(2, len(word) - 1)]          # 조사가 붙은 형태까지 잡습니다
+    return word in haystack or stem in haystack
+
+
+def keyword_coverage(narration: str, subtitle: str) -> float:
+    """대사 핵심어가 화면 자막에 얼마나 들어갔는지(0~1)."""
+    key = content_words(narration)
+    sub = strip_marks(subtitle or "")
+    if not key:
+        return 1.0
+    hit = sum(1 for w in key if _word_in(w, sub))
+    return hit / len(key)
+
+
+def qc_check(cuts: list[dict], *, gap_max: float = 0.1, min_tail: float = 1.0,
+             cover_min: float = 0.4) -> dict:
+    """렌더 끝에 반드시 돌리는 4가지 자동 검사.
+      ① 자막 빈 구간 > 0.1초  ② 자막이 조사·어미로 시작
+      ③ 마지막 컷 대사 뒤 여운 ≥ 1.0초  ④ narration·subtitle 핵심어 누락/빈 값
+    추가로 하드컷(자막 시간 겹침 금지)까지 확인합니다.
+    """
+    warns: list[str] = []
+    per_cut: list[dict] = []
+    for c in cuts:
+        n = c.get("index")
+        dur = float(c.get("duration") or 0)
+        times = c.get("subtitle_times") or []
+
+        prev = 0.0
+        for k, span in enumerate(times):
+            s, e = float(span[0]), float(span[1])
+            if s - prev > gap_max:
+                warns.append(f"CUT {n}: 자막 빈 구간 {s - prev:.2f}초 (자막 {k + 1} 앞)")
+            prev = e
+        if dur - prev > gap_max:
+            warns.append(f"CUT {n}: 마지막 자막 뒤 빈 구간 {dur - prev:.2f}초")
+        for k in range(len(times) - 1):
+            if float(times[k][1]) - float(times[k + 1][0]) > 0.001:
+                warns.append(f"CUT {n}: 자막 {k + 1}·{k + 2} 표시 시간이 겹칩니다(하드컷 위반)")
+
+        for k, ch in enumerate(c.get("subtitle_chunks") or []):
+            first = str(ch).strip().split(" ")[0] if str(ch).strip() else ""
+            if first in PARTICLE_TOKENS:
+                warns.append(f"CUT {n}: 자막 {k + 1} '{ch}' — 조사/어미 '{first}'로 시작")
+
+        nar = str(c.get("narration") or "")
+        sub = str(c.get("subtitle") or "")
+        if not nar.strip():
+            warns.append(f"CUT {n}: narration 이 비어 있습니다")
+        if not sub.strip():
+            warns.append(f"CUT {n}: subtitle 이 비어 있습니다")
+        cov = keyword_coverage(nar, sub)
+        missing = [w for w in content_words(nar) if not _word_in(w, strip_marks(sub))]
+        per_cut.append({"cut": n, "keyword_coverage": round(cov, 2),
+                        "missing_keywords": missing[:4]})
+        if nar.strip() and sub.strip() and cov < cover_min:
+            warns.append(
+                f"CUT {n}: 자막에 대사 핵심어 누락 (일치 {cov:.0%}) — " + ", ".join(missing[:3])
+            )
+
+    if cuts:
+        last = cuts[-1]
+        tail = float(last.get("duration") or 0) - float(last.get("voice_seconds") or 0)
+        if tail < min_tail:
+            warns.append(f"마지막 컷 여운 {tail:.2f}초 — {min_tail:.1f}초 이상이어야 합니다")
+
+    return {
+        "ok": not warns,
+        "warnings": warns,
+        "checks": {
+            "subtitle_gap_max_sec": gap_max,
+            "last_tail_min_sec": min_tail,
+            "keyword_cover_min": cover_min,
+        },
+        "cuts": per_cut,
+    }
+
+
+def report_qc(report: dict) -> None:
+    warns = report.get("warnings") or []
+    log(f"품질 검사: {'통과 (경고 0건)' if not warns else f'경고 {len(warns)}건'}")
+    for w in warns:
+        log(f"  ! {w}")
+    path = os.environ.get("GITHUB_STEP_SUMMARY")
+    if not path:
+        return
+    try:
+        with open(path, "a", encoding="utf-8") as f:
+            f.write("\n### 🔍 자동 품질 검사\n\n")
+            if not warns:
+                f.write("- 통과 — 자막 빈틈·조사 시작·엔딩 여운·핵심어 누락 없음\n")
+            else:
+                for w in warns:
+                    f.write(f"- ⚠️ {w}\n")
+            for c in report.get("cuts") or []:
+                f.write(f"  - CUT {c['cut']}: 자막-대사 일치 {c['keyword_coverage']:.0%}\n")
+    except Exception as e:  # noqa: BLE001
+        log(f"  (Actions 요약 기록 실패·무시: {e})")
+
+
+# ----------------------------------------------------------------------------
 # main
 # ----------------------------------------------------------------------------
 def main() -> int:
@@ -2499,6 +2896,16 @@ def main() -> int:
     if char_prefix:
         log(f"캐릭터 시트 고정: {char_prefix}")
 
+    # 숨김 요소(예: 모자 아래 대머리)는 반전 컷 전까지 프롬프트에서 걷어냅니다
+    char_secret = re.sub(r"\s+", " ", str(payload.get("character_secret") or "")).strip()
+    char_cover = re.sub(r"\s+", " ", str(payload.get("character_cover") or "")).strip()
+    try:
+        reveal_at = int(payload.get("character_reveal") or 0)
+    except Exception:  # noqa: BLE001
+        reveal_at = 0
+    if char_secret:
+        log(f"숨길 요소: {char_secret} (반전 컷 {reveal_at or '없음'} 전까지 가림)")
+
     def with_character(q: str) -> str:
         base = str(q or "").strip()
         if not char_prefix:
@@ -2521,12 +2928,10 @@ def main() -> int:
     for cut in cuts_in:
         nar = (cut.get("narration") or cut.get("subtitle") or "").strip()
         disp = (cut.get("subtitle") or cut.get("narration") or "").strip()
-        nar_toks = parse_tokens(nar)
-        if not nar_toks:
+        if not parse_tokens(nar):
             continue
         chunk_max = CM_CHUNK_LEN if community else CHUNK_MAX_LEN
-        n_chunks = len(split_chunks_tokens(nar_toks, max_len=chunk_max))
-        groups = split_tokens_into(parse_tokens(disp) or nar_toks, n_chunks)
+        groups = split_chunks_tokens(parse_tokens(disp) or parse_tokens(nar), max_len=chunk_max)
         all_chunks += [tokens_plain(g) for g in groups]
     if community:
         sub_font = pick_community_font([c for c in all_chunks if c])
@@ -2540,9 +2945,15 @@ def main() -> int:
         subtitle = (cut.get("subtitle") or cut.get("narration") or "").strip()
         if not narration:
             continue
+        state = re.sub(r"\s+", " ", str(cut.get("character_state") or cut.get("state") or "")).strip()
+        prompt = merge_character_state(with_character(cut.get("visual_query", "")), char_prefix, state)
+        if char_secret and (not reveal_at or i + 1 < reveal_at):
+            prompt, masked = mask_secret(prompt, char_secret, char_cover)
+            if masked:
+                log(f"  CUT {i + 1}: 숨길 요소 가림 ({char_secret})")
         word_src = re.sub(r"[^가-힣A-Za-z0-9 ]", " ", subtitle).split(" ")
         visual, kind = fetch_visual(
-            with_character(cut.get("visual_query", "")), i, work, pexels_key,
+            prompt, i, work, pexels_key,
             word=next((w for w in word_src if w), ""),
             image_url=(cut.get("image_url") or "").strip(),
             image_fit=(cut.get("image_fit") or "blur").strip().lower(),
@@ -2556,6 +2967,7 @@ def main() -> int:
             effect=str(cut.get("effect") or "").strip().lower(),
             sfx=str(cut.get("sfx") or "").strip().lower(),
             speed=speed,
+            character_state=state,
         ))
 
     if not results:
@@ -2600,6 +3012,11 @@ def main() -> int:
         log(f"썸네일 생성 실패(무시): {e}")
 
     total_dur = audio_duration(out_path)
+
+    # ── 자동 품질 검사 (4가지) ──
+    qc = qc_check(results)
+    report_qc(qc)
+
     manifest = {
         "title": title,
         "template": template,
@@ -2607,19 +3024,26 @@ def main() -> int:
         "rate": rate,
         "speed": speed,
         "character_sheet": char_sheet,
+        "character_secret": char_secret,
+        "character_reveal": reveal_at,
         "cut_count": len(results),
         "duration": round(total_dur, 2),
         "audio": audio_mode,
+        "voice_mode": "cut",
         "output": str(out_path),
         "thumbnail": str(thumb) if thumb.exists() else None,
         "cuts": [{k: v for k, v in c.items() if k != "file"} for c in results],
+        "qc_ok": qc["ok"],
+        "qc_warnings": qc["warnings"],
+        "qc": qc,
         "render_seconds": round(time.time() - started, 1),
     }
     (out_path.parent / "manifest.json").write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
     )
     log(f"완료: {out_path} ({total_dur:.1f}s, {out_path.stat().st_size / 1e6:.1f}MB)")
-    print(json.dumps({"ok": True, "output": str(out_path), "duration": round(total_dur, 2)}))
+    print(json.dumps({"ok": True, "output": str(out_path), "duration": round(total_dur, 2),
+                      "qc_warnings": len(qc["warnings"])}, ensure_ascii=False))
     return 0
 
 
