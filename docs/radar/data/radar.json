@@ -1,0 +1,199 @@
+{
+ "generated_at": "2026-12-01T18:26:34+09:00",
+ "generated_label": "2026-12-01 18:26 KST",
+ "count": 10,
+ "sources": [
+  {
+   "name": "뽐뿌 자유게시판",
+   "ok": true,
+   "collected": 1
+  },
+  {
+   "name": "뽐뿌 유머게시판",
+   "ok": true,
+   "collected": 1
+  },
+  {
+   "name": "클리앙 모두의공원",
+   "ok": true,
+   "collected": 4
+  },
+  {
+   "name": "보배드림 베스트",
+   "ok": true,
+   "collected": 6
+  },
+  {
+   "name": "구글 뉴스 사연",
+   "ok": true,
+   "collected": 1
+  },
+  {
+   "name": "구글 트렌드",
+   "ok": true,
+   "collected": 0
+  }
+ ],
+ "items": [
+  {
+   "id": "de20806ac1",
+   "title": "학교 점심시간에 아이가 학부모에게 멱살을 잡혔는데 조언좀 해주세요",
+   "source": "보배드림 베스트",
+   "url": "https://www.bobaedream.co.kr/view?code=best&No=1051352&vdate=",
+   "summary": "안녕하세요. 6학년 남자아이고 졸업 1달도 안남았어요.(12월 졸업이에요) 어제 점심시간에 학교 운동장으로 A아빠가 들어와서 저희 아이를 위협하고, 멱살잡이 하고,",
+   "why": "아이·학부모 키워드 · 댓글 69",
+   "category": "부부·가족",
+   "tags": [
+    "육아 현실"
+   ],
+   "comments": 69,
+   "views": 0,
+   "published": "",
+   "score": 61.2
+  },
+  {
+   "id": "ba7b657c4c",
+   "title": "2만원짜리 배달 요청사항",
+   "source": "뽐뿌 유머게시판",
+   "url": "https://www.ppomppu.co.kr/zboard/view.php?id=humor&no=796197",
+   "summary": "원문에서 사연 확인 후 6컷으로 풀어보세요.",
+   "why": "배달 키워드 · 댓글 419",
+   "category": "소비·일상",
+   "tags": [
+    "생활 밀착"
+   ],
+   "comments": 419,
+   "views": 0,
+   "published": "2026-12-01 18:03",
+   "score": 47.3
+  },
+  {
+   "id": "812a110a4d",
+   "title": "전소연 “퇴사할게요” 어떤 포인트에서 싫다는 건지 말해 줄 수 있어?",
+   "source": "보배드림 베스트",
+   "url": "https://www.bobaedream.co.kr/view?code=best&No=1051355&vdate=",
+   "summary": "원문에서 사연 확인 후 6컷으로 풀어보세요.",
+   "why": "퇴사 키워드 · 댓글 44",
+   "category": "직장·사회",
+   "tags": [
+    "퇴사·연봉 각"
+   ],
+   "comments": 44,
+   "views": 0,
+   "published": "",
+   "score": 39.8
+  },
+  {
+   "id": "93a9b6a3c0",
+   "title": "결혼식 민폐 하객룩",
+   "source": "보배드림 베스트",
+   "url": "https://www.bobaedream.co.kr/view?code=best&No=1051335&vdate=",
+   "summary": "원문에서 사연 확인 후 6컷으로 풀어보세요.",
+   "why": "결혼·결혼식 키워드 · 댓글 41",
+   "category": "부부·가족",
+   "tags": [
+    "일상 썰"
+   ],
+   "comments": 41,
+   "views": 0,
+   "published": "",
+   "score": 39.2
+  },
+  {
+   "id": "71606140a7",
+   "title": "고기 태웠다고 노래방 템버린 들라는 고기집 진상녀",
+   "source": "보배드림 베스트",
+   "url": "https://www.bobaedream.co.kr/view?code=best&No=1051367&vdate=",
+   "summary": "원문에서 사연 확인 후 6컷으로 풀어보세요.",
+   "why": "진상 키워드 · 댓글 43",
+   "category": "직장·사회",
+   "tags": [
+    "일상 썰"
+   ],
+   "comments": 43,
+   "views": 0,
+   "published": "",
+   "score": 36.8
+  },
+  {
+   "id": "48b0d2e458",
+   "title": "아...쿠팡이츠 1인 배달비가 50%인상했네요..",
+   "source": "클리앙 모두의공원",
+   "url": "https://www.clien.net/service/board/park/19300855?od=T31&amp;po=2&amp;category=0&amp;groupCd=",
+   "summary": "배달 플랫폼 중 프로모션이 가장 낫다 생각했는데...실제 가격차이는 500원 뿐이지만 1인분 시켜먹기엔 또 은근 부담이 생기는군요.",
+   "why": "배달·배달비·쿠팡 키워드 · 댓글 3 · 조회 2,510",
+   "category": "소비·일상",
+   "tags": [
+    "생활 밀착"
+   ],
+   "comments": 3,
+   "views": 2510,
+   "published": "",
+   "score": 32.7
+  },
+  {
+   "id": "0f174478c1",
+   "title": "아파트 28억, 70대 노부부 월소득 120만원인 경우를 위로하는 분들이..",
+   "source": "클리앙 모두의공원",
+   "url": "https://www.clien.net/service/board/park/19300865?od=T31&amp;po=2&amp;category=0&amp;groupCd=",
+   "summary": "많으신 듯합니다 반대로 위로할 수 없다는 분들이 더 많이 계신듯 하고요 저는 솔직히 저런 경우를 위로하는 쪽에 해당하는 사람입니다 저의 경우가 위 사례와 비슷하기 때문일까요? 솔직히 말씀드리자면 그렇습니다 비슷합니다 요즘 솔직하지 못한 사람이 많은데 저는 솔직히 말하겠습니다 정확히 저 사례는 아니지만 최",
+   "why": "부부 키워드 · 댓글 68 · 조회 3,898",
+   "category": "부부·가족",
+   "tags": [
+    "일상 썰"
+   ],
+   "comments": 68,
+   "views": 3898,
+   "published": "",
+   "score": 31.0
+  },
+  {
+   "id": "26774b77bf",
+   "title": "동네 마지막 2천원 셀프세차장이 올랐네요",
+   "source": "클리앙 모두의공원",
+   "url": "https://www.clien.net/service/board/park/19300902?od=T31&amp;po=2&amp;category=0&amp;groupCd=",
+   "summary": "세차 그렇게 자주 하는 편이 아니지만 동네 약간 구석에 있는 작은 셀프세차장이 있습니다. 구석이고 작아서 그런지 사람들이 많이 오지는 않아서 좋더군요 기본, 스노폼 등이 2천원 이어서 별로 부담 없이 이용했는데 오랜만에 가보니 3천원으로 바뀌었네요 가격이야 주변에 3천원 3200원 등 다양하게 있으니 그",
+   "why": "세차 키워드 · 댓글 1 · 조회 1,353",
+   "category": "소비·일상",
+   "tags": [
+    "일상 썰"
+   ],
+   "comments": 1,
+   "views": 1353,
+   "published": "",
+   "score": 21.7
+  },
+  {
+   "id": "db64422ee1",
+   "title": "베프와 불륜 저지른 아빠…딸도 친구 아버지와 ‘맞불륜’ 충격 사연 (탐비)",
+   "source": "구글 뉴스 사연",
+   "url": "https://news.google.com/rss/articles/CBMiXkFVX3lxTE1mdTRqdG5sTGF6OGlHMldrSU80c19TRnZ5QUtsNlV3N1JyaXMwdjhIektQM21VUmR0U2lySk1jRzVqbGRMSDV4cnZMWHVOcVBjZUk1SGxfU2V0cEJyV2fSAWNBVV95cUxQSi1iSHdPQnlhX3c2NWlZQ2E5aFhDaDNwamlZbE0yR2hZakx2TFQ1Y1NSZWFjZXllN0Z3ZzVRa1k3UlFDTzFJZW5zVml5YlQwRHJWdlk2MHB4WjZXaTI4dDRpQ00?oc=5",
+   "summary": "베프와 불륜 저지른 아빠…딸도 친구 아버지와 ‘맞불륜’ 충격 사연 (탐비) 스포츠경향",
+   "why": "딸·아빠 키워드",
+   "category": "부부·가족",
+   "tags": [
+    "육아 현실"
+   ],
+   "comments": 0,
+   "views": 0,
+   "published": "2026-11-10 17:00",
+   "score": 18.0
+  },
+  {
+   "id": "8cb4c96b56",
+   "title": "할머니 구순잔치 플래카드 오배송 사건",
+   "source": "보배드림 베스트",
+   "url": "https://www.bobaedream.co.kr/view?code=best&No=1051392&vdate=",
+   "summary": "원문에서 사연 확인 후 6컷으로 풀어보세요.",
+   "why": "배송 키워드 · 댓글 23",
+   "category": "소비·일상",
+   "tags": [
+    "일상 썰"
+   ],
+   "comments": 23,
+   "views": 0,
+   "published": "",
+   "score": 32.2
+  }
+ ]
+}

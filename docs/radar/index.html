@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0f1115" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="소재 레이더" />
+<title>📡 트윈스파파 소재 레이더</title>
+<style>
+  :root{
+    --bg:#0f1115; --bg2:#12151b; --card:#171b22; --card2:#1d222b;
+    --line:#252b36; --tx:#f2f4f8; --tx2:#a7b0c0; --tx3:#6f7a8c;
+    --accent:#ffd400; --accent-tx:#2a2400; --badge:#232a35; --link:#8cc8ff;
+    --shadow:0 8px 24px rgba(0,0,0,.35);
+  }
+  @media (prefers-color-scheme: light){
+    :root{
+      --bg:#f6f7f9; --bg2:#ffffff; --card:#ffffff; --card2:#f2f4f8;
+      --line:#e3e7ee; --tx:#171a20; --tx2:#4d5768; --tx3:#8b95a5;
+      --accent:#ffcf00; --accent-tx:#2a2400; --badge:#eef1f6; --link:#0a67c9;
+      --shadow:0 6px 18px rgba(16,24,40,.08);
+    }
+  }
+  html[data-theme="dark"]{
+    --bg:#0f1115; --bg2:#12151b; --card:#171b22; --card2:#1d222b;
+    --line:#252b36; --tx:#f2f4f8; --tx2:#a7b0c0; --tx3:#6f7a8c;
+    --accent:#ffd400; --badge:#232a35; --link:#8cc8ff;
+    --shadow:0 8px 24px rgba(0,0,0,.35);
+  }
+  html[data-theme="light"]{
+    --bg:#f6f7f9; --bg2:#ffffff; --card:#ffffff; --card2:#f2f4f8;
+    --line:#e3e7ee; --tx:#171a20; --tx2:#4d5768; --tx3:#8b95a5;
+    --accent:#ffcf00; --badge:#eef1f6; --link:#0a67c9;
+    --shadow:0 6px 18px rgba(16,24,40,.08);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  body{
+    margin:0; background:var(--bg); color:var(--tx);
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased; line-height:1.5;
+  }
+  .wrap{max-width:720px; margin:0 auto; padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 36px)}
+  header.top{display:flex; align-items:flex-start; gap:10px; margin-bottom:6px}
+  h1{font-size:20px; margin:0; letter-spacing:-.3px}
+  .sub{color:var(--tx2); font-size:12.5px; margin-top:4px}
+  .sub b{color:var(--tx)}
+  .theme{
+    margin-left:auto; flex:none; width:38px; height:38px; border-radius:12px; border:1px solid var(--line);
+    background:var(--card); color:var(--tx2); font-size:16px; cursor:pointer;
+  }
+  .bar{
+    display:flex; gap:8px; flex-wrap:wrap; margin:14px 0 4px;
+  }
+  .bar a, .bar span{
+    font-size:12px; text-decoration:none; color:var(--tx2); background:var(--card);
+    border:1px solid var(--line); border-radius:999px; padding:7px 11px; display:inline-flex; gap:5px; align-items:center;
+  }
+  .bar a:active{transform:scale(.98)}
+  .filters{display:flex; gap:8px; overflow-x:auto; padding:12px 0 6px; -webkit-overflow-scrolling:touch; scrollbar-width:none}
+  .filters::-webkit-scrollbar{display:none}
+  .chip{
+    flex:none; font-size:13px; padding:8px 14px; border-radius:999px; border:1px solid var(--line);
+    background:var(--card); color:var(--tx2); cursor:pointer; white-space:nowrap;
+  }
+  .chip.on{background:var(--accent); border-color:var(--accent); color:var(--accent-tx); font-weight:700}
+  .count{color:var(--tx3); font-size:12px; margin:6px 2px 12px}
+  .list{display:flex; flex-direction:column; gap:12px}
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:18px; padding:15px 15px 13px; box-shadow:var(--shadow);
+  }
+  .meta{display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:9px}
+  .badge{font-size:11px; padding:3px 8px; border-radius:7px; background:var(--badge); color:var(--tx2)}
+  .badge.cat{color:var(--accent); font-weight:700}
+  .time{font-size:11px; color:var(--tx3); margin-left:auto}
+  .title{font-size:16px; font-weight:700; letter-spacing:-.2px; margin:0 0 7px; word-break:keep-all}
+  .summary{font-size:13.5px; color:var(--tx2); margin:0 0 10px; word-break:keep-all; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden}
+  .tags{display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px}
+  .tag{font-size:11px; color:var(--tx2); background:var(--card2); border:1px solid var(--line); border-radius:6px; padding:2px 7px}
+  .why{font-size:11.5px; color:var(--tx3); margin:-4px 0 10px}
+  .actions{display:flex; gap:8px; flex-wrap:wrap}
+  button.act, a.act{
+    border:0; font:inherit; font-size:13.5px; font-weight:700; padding:11px 14px; border-radius:12px; cursor:pointer;
+    display:inline-flex; align-items:center; gap:6px; text-decoration:none;
+  }
+  button.copy{background:var(--accent); color:var(--accent-tx); flex:1 1 160px; justify-content:center}
+  a.studio{background:var(--card2); color:var(--tx); border:1px solid var(--line); flex:1 1 120px; justify-content:center}
+  a.src{background:transparent; color:var(--link); border:1px solid var(--line); padding:11px 12px}
+  button.act:active, a.act:active{transform:scale(.985)}
+  .toast{
+    position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom) + 22px); transform:translate(-50%, 20px);
+    background:var(--accent); color:var(--accent-tx); font-weight:800; font-size:14px; padding:12px 18px; border-radius:999px;
+    opacity:0; pointer-events:none; transition:.22s; box-shadow:0 10px 30px rgba(0,0,0,.3); z-index:50;
+  }
+  .toast.on{opacity:1; transform:translate(-50%,0)}
+  .note{margin-top:22px; font-size:11.5px; color:var(--tx3); line-height:1.7; border-top:1px solid var(--line); padding-top:14px}
+  .note code{background:var(--card2); padding:1px 5px; border-radius:4px; color:var(--tx2)}
+  .empty{background:var(--card); border:1px dashed var(--line); border-radius:16px; padding:28px 18px; text-align:center; color:var(--tx2); font-size:13.5px}
+  .srcs{display:flex; gap:6px; flex-wrap:wrap; margin:2px 0 0}
+  .srcdot{font-size:11px; color:var(--tx3)}
+  .srcdot.bad{color:#e06666}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>📡 트윈스파파 소재 레이더</h1>
+      <div class="sub">매일 아침 <b>KST 07:30</b> 자동 수집 · 썰툰 6컷 소재</div>
+    </div>
+    <button class="theme" id="themeBtn" aria-label="테마 바꾸기">◐</button>
+  </header>
+
+  <div class="bar">
+    <span id="genAt">불러오는 중…</span>
+    <a href="https://github.com/twinspapa84/shorts-radar/actions/workflows/daily_radar.yml" target="_blank" rel="noopener">↻ 지금 새로고침</a>
+    <a href="https://twinspapa84.github.io/shorts-maker/" target="_blank" rel="noopener">🎬 스튜디오</a>
+  </div>
+  <div class="srcs" id="srcs"></div>
+
+  <div class="filters" id="filters">
+    <button class="chip on" data-cat="전체">전체</button>
+    <button class="chip" data-cat="부부·가족">부부·가족</button>
+    <button class="chip" data-cat="직장·사회">직장·사회</button>
+    <button class="chip" data-cat="소비·일상">소비·일상</button>
+  </div>
+  <div class="count" id="count"></div>
+  <div class="list" id="list"></div>
+
+  <div class="note">
+    <b>쓰는 법</b> — 마음에 드는 카드의 <b>프롬프트 복사</b>를 누르고 클로드 앱에 붙여넣으면 검토 + 6컷 대본 + 스튜디오 JSON이 한 번에 나옵니다.
+    나온 JSON은 스튜디오의 <code>📋 JSON 한 번에 채우기</code>에 붙여넣으면 끝.<br />
+    새 소재를 당장 받고 싶으면 <b>↻ 지금 새로고침</b> → <b>Run workflow</b> (1~2분) 후 이 화면을 새로고침하세요.
+  </div>
+</div>
+
+<div class="toast" id="toast">복사됨!</div>
+
+<script>
+const STUDIO = "https://twinspapa84.github.io/shorts-maker/";
+const CAT_CLASS = {"부부·가족":"부부·가족","직장·사회":"직장·사회","소비·일상":"소비·일상"};
+let DATA = {items:[]}, CAT = "전체";
+
+const $ = (s) => document.querySelector(s);
+
+/* 테마 */
+(function(){
+  const saved = localStorage.getItem("radar-theme");
+  if (saved) document.documentElement.dataset.theme = saved;
+  $("#themeBtn").addEventListener("click", () => {
+    const cur = document.documentElement.dataset.theme ||
+      (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+    const next = cur === "light" ? "dark" : "light";
+    document.documentElement.dataset.theme = next;
+    localStorage.setItem("radar-theme", next);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", next === "light" ? "#f6f7f9" : "#0f1115");
+  });
+})();
+
+function esc(s){
+  return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+/* 카드용 프롬프트 만들기 */
+function buildPrompt(it){
+  const tags = (it.tags || []).join(", ") || "일상 썰";
+  return `아래 소재 하나로 유튜브 '트윈스파파' 6컷 썰툰 쇼츠를 만들어 줘.
+
+[1] 소재
+- 원문 제목: ${it.title}
+- 출처: ${it.source}
+- 원문 링크: ${it.url}
+- 요약: ${it.summary}
+- 반응: ${it.why}
+- 추천 앵글: ${tags}
+
+[2] 트윈스파파 성공 공식 (전부 지켜라)
+1) 제목: 결말을 숨긴다. 결과·반전을 제목에 쓰지 말고 상황만 던진다. 12~22자. 낚시·과장 금지.
+   (예 - 별로: "아들한테 복수했다가 비상금 털린 아빠" / 좋음: "아들이 내 지갑을 뒤지기 시작했다")
+2) 화자: 40대 안경 쓴 유부남 아빠 1인칭. 회사·아내·아이 사이에서 눌린 톤. 설명조 독백 금지, 첫 컷은 사건이나 대사로 바로 시작.
+3) 마지막 6번 컷: 1초 반전 한 방 → 바로 댓글 유도 질문("너네 집은 어때?" 같은 짧은 한 마디).
+4) 6컷 고정. 컷마다 나레이션은 15~32자 짧은 입말 한 문장. 두 문장 이어 붙이지 말 것.
+5) AI 말투 금지: "여러분", "지금부터", "~해야 합니다", "~라는 사실", 이모지, ㅋㅋ 금지. 담백한 구어체(~했어, ~더라, ~잖아).
+6) 그림: 한국 웹툰풍, 말풍선·글자 없음, 가로 3:2 비율.
+
+[3] 출력 1 — 검토 (짧게)
+- 이 소재로 6컷이 되는지: 된다/안 된다 + 이유 한 줄
+- 어떤 앵글로 갈지 한 줄
+- 걸리는 점(사실 확인·민감도) 한 줄
+
+[4] 출력 2 — 6컷 대본
+컷마다 이렇게:
+1컷 / 나레이션: ... / 화면 자막(10~18자): ... / 장면: ... / 웹툰 그림 프롬프트(한국어 2~3문장, 말풍선 없이, 가로 3:2): ...
+
+[5] 출력 3 — shorts-maker JSON
+아래 형식 그대로, 설명 없이 json 코드블록 하나만 출력해. cuts는 정확히 6개.
+{"template":"community","board_name":"트윈스파파","title":"결말 숨긴 제목 12~22자","kicker":"한 줄 부제","tone":"유머 썰","voice":"ko-KR-HyunsuMultilingualNeural","rate":"+20%","speed":1.35,"bgm":true,"character_sheet":"40s korean man, glasses, short black hair, navy shirt","character_reveal":0,"cuts":[{"narration":"15~32자 입말 한 문장","subtitle":"10~18자","character_state":"english 3-8 words","visual_query":"8-14 english words","effect":"","sfx":""}]}
+
+JSON 규칙
+- template은 "community", speed는 1.35, effect·sfx는 빈 문자열.
+- narration에서 가장 센 단어 하나를 **단어** 처럼 별표 두 개로 감싼다(컷당 1개).
+- subtitle은 그 컷 narration을 줄인 말. narration에 없는 새 문장 금지.
+- visual_query는 영어 8~14단어(스튜디오 배경 이미지 검색용). character_sheet를 맨 앞에 붙인다.
+- 원문에 없는 숫자·금액·회사명·상품명은 지어내지 마라.
+- 스튜디오 주소: ${STUDIO}`;
+}
+
+async function copyText(text){
+  try {
+    if (navigator.clipboard && window.isSecureContext){
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch(e){}
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.top = "-1000px";
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, ta.value.length);
+    const ok = document.execCommand("copy");
+    document.body.removeChild(ta);
+    return ok;
+  } catch(e){ return false; }
+}
+
+let toastTimer;
+function toast(msg){
+  const t = $("#toast");
+  t.textContent = msg;
+  t.classList.add("on");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("on"), 1700);
+}
+
+function render(){
+  const list = $("#list");
+  const items = (DATA.items || []).filter((i) => CAT === "전체" || i.category === CAT);
+  $("#count").textContent = items.length ? items.length + "개 소재" : "";
+  if (!items.length){
+    list.innerHTML = '<div class="empty">아직 소재가 없어요.<br />Actions에서 <b>Run workflow</b>를 한 번 돌려 주세요.</div>';
+    return;
+  }
+  list.innerHTML = items.map((it, idx) => `
+    <article class="card">
+      <div class="meta">
+        <span class="badge cat">${esc(it.category || "일상")}</span>
+        <span class="badge">${esc(it.source || "")}</span>
+        ${it.published ? `<span class="badge">${esc(it.published)}</span>` : ""}
+        <span class="time">${esc((DATA.generated_label || "").replace(" KST","").slice(5))} 수집</span>
+      </div>
+      <h2 class="title">${esc(it.title)}</h2>
+      ${it.summary && it.summary !== it.title ? `<p class="summary">${esc(it.summary)}</p>` : ""}
+      ${(it.tags && it.tags.length) ? `<div class="tags">${it.tags.map((t) => `<span class="tag">#${esc(t)}</span>`).join("")}</div>` : ""}
+      ${it.why ? `<div class="why">${esc(it.why)}</div>` : ""}
+      <div class="actions">
+        <button class="act copy" data-i="${idx}">📋 클로드 검토·대본 프롬프트 복사</button>
+        <a class="act studio" href="${STUDIO}" target="_blank" rel="noopener">🎬 스튜디오</a>
+        <a class="act src" href="${esc(it.url)}" target="_blank" rel="noopener">원문</a>
+      </div>
+    </article>`).join("");
+
+  list.querySelectorAll("button.copy").forEach((b) => {
+    b.addEventListener("click", async () => {
+      const it = items[Number(b.dataset.i)];
+      const ok = await copyText(buildPrompt(it));
+      toast(ok ? "복사됨! 클로드에 붙여넣기" : "복사 실패 — 길게 눌러 복사해 주세요");
+    });
+  });
+}
+
+document.querySelectorAll(".chip").forEach((c) => {
+  c.addEventListener("click", () => {
+    document.querySelectorAll(".chip").forEach((x) => x.classList.remove("on"));
+    c.classList.add("on");
+    CAT = c.dataset.cat;
+    render();
+  });
+});
+
+async function load(){
+  const bust = Date.now();
+  const urls = [
+    "data/radar.json?t=" + bust,
+    "https://raw.githubusercontent.com/twinspapa84/shorts-radar/main/docs/data/radar.json?t=" + bust
+  ];
+  const got = [];
+  for (const u of urls){
+    try {
+      const res = await fetch(u, {cache:"no-store"});
+      if (!res.ok) continue;
+      const j = await res.json();
+      if (j && j.items) got.push(j);
+    } catch(e){}
+  }
+  if (got.length){
+    got.sort((a,b) => new Date(b.generated_at || 0) - new Date(a.generated_at || 0));
+    DATA = got[0];
+    renderMeta();
+    return;
+  }
+  $("#genAt").textContent = "데이터를 못 불러왔어요";
+  $("#list").innerHTML = '<div class="empty">radar.json을 못 읽었어요.<br />' +
+    '잠시 뒤 새로고침하거나 <a href="https://github.com/twinspapa84/shorts-radar" target="_blank" rel="noopener">저장소</a>를 확인해 주세요.</div>';
+}
+
+function renderMeta(){
+  $("#genAt").textContent = "🕖 " + (DATA.generated_label || "-") + " 갱신";
+  $("#srcs").innerHTML = (DATA.sources || [])
+    .map((s) => `<span class="srcdot ${s.ok ? "" : "bad"}">${s.ok ? "●" : "○"} ${esc(s.name)} ${s.ok ? s.collected : "실패"}</span>`)
+    .join("");
+  render();
+}
+load();
+</script>
+</body>
+</html>
