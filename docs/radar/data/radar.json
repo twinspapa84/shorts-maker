@@ -1,12 +1,12 @@
 {
- "generated_at": "2026-12-01T18:26:34+09:00",
- "generated_label": "2026-12-01 18:26 KST",
+ "generated_at": "2026-12-01T18:35:40+09:00",
+ "generated_label": "2026-12-01 18:35 KST",
  "count": 10,
  "sources": [
   {
    "name": "뽐뿌 자유게시판",
    "ok": true,
-   "collected": 1
+   "collected": 0
   },
   {
    "name": "뽐뿌 유머게시판",
@@ -26,7 +26,7 @@
   {
    "name": "구글 뉴스 사연",
    "ok": true,
-   "collected": 1
+   "collected": 2
   },
   {
    "name": "구글 트렌드",
@@ -41,15 +41,15 @@
    "source": "보배드림 베스트",
    "url": "https://www.bobaedream.co.kr/view?code=best&No=1051352&vdate=",
    "summary": "안녕하세요. 6학년 남자아이고 졸업 1달도 안남았어요.(12월 졸업이에요) 어제 점심시간에 학교 운동장으로 A아빠가 들어와서 저희 아이를 위협하고, 멱살잡이 하고,",
-   "why": "아이·학부모 키워드 · 댓글 69",
+   "why": "아이·학부모 키워드 · 댓글 70",
    "category": "부부·가족",
    "tags": [
     "육아 현실"
    ],
-   "comments": 69,
+   "comments": 70,
    "views": 0,
    "published": "",
-   "score": 61.2
+   "score": 61.3
   },
   {
    "id": "ba7b657c4c",
@@ -57,12 +57,12 @@
    "source": "뽐뿌 유머게시판",
    "url": "https://www.ppomppu.co.kr/zboard/view.php?id=humor&no=796197",
    "summary": "원문에서 사연 확인 후 6컷으로 풀어보세요.",
-   "why": "배달 키워드 · 댓글 419",
+   "why": "배달 키워드 · 댓글 505",
    "category": "소비·일상",
    "tags": [
     "생활 밀착"
    ],
-   "comments": 419,
+   "comments": 505,
    "views": 0,
    "published": "2026-12-01 18:03",
    "score": 47.3
@@ -73,15 +73,15 @@
    "source": "보배드림 베스트",
    "url": "https://www.bobaedream.co.kr/view?code=best&No=1051355&vdate=",
    "summary": "원문에서 사연 확인 후 6컷으로 풀어보세요.",
-   "why": "퇴사 키워드 · 댓글 44",
+   "why": "퇴사 키워드 · 댓글 45",
    "category": "직장·사회",
    "tags": [
     "퇴사·연봉 각"
    ],
-   "comments": 44,
+   "comments": 45,
    "views": 0,
    "published": "",
-   "score": 39.8
+   "score": 39.9
   },
   {
    "id": "93a9b6a3c0",
@@ -121,13 +121,13 @@
    "source": "클리앙 모두의공원",
    "url": "https://www.clien.net/service/board/park/19300855?od=T31&amp;po=2&amp;category=0&amp;groupCd=",
    "summary": "배달 플랫폼 중 프로모션이 가장 낫다 생각했는데...실제 가격차이는 500원 뿐이지만 1인분 시켜먹기엔 또 은근 부담이 생기는군요.",
-   "why": "배달·배달비·쿠팡 키워드 · 댓글 3 · 조회 2,510",
+   "why": "배달·배달비·쿠팡 키워드 · 댓글 3 · 조회 2,517",
    "category": "소비·일상",
    "tags": [
     "생활 밀착"
    ],
    "comments": 3,
-   "views": 2510,
+   "views": 2517,
    "published": "",
    "score": 32.7
   },
@@ -137,13 +137,13 @@
    "source": "클리앙 모두의공원",
    "url": "https://www.clien.net/service/board/park/19300865?od=T31&amp;po=2&amp;category=0&amp;groupCd=",
    "summary": "많으신 듯합니다 반대로 위로할 수 없다는 분들이 더 많이 계신듯 하고요 저는 솔직히 저런 경우를 위로하는 쪽에 해당하는 사람입니다 저의 경우가 위 사례와 비슷하기 때문일까요? 솔직히 말씀드리자면 그렇습니다 비슷합니다 요즘 솔직하지 못한 사람이 많은데 저는 솔직히 말하겠습니다 정확히 저 사례는 아니지만 최",
-   "why": "부부 키워드 · 댓글 68 · 조회 3,898",
+   "why": "부부 키워드 · 댓글 68 · 조회 3,915",
    "category": "부부·가족",
    "tags": [
     "일상 썰"
    ],
    "comments": 68,
-   "views": 3898,
+   "views": 3915,
    "published": "",
    "score": 31.0
   },
@@ -153,47 +153,47 @@
    "source": "클리앙 모두의공원",
    "url": "https://www.clien.net/service/board/park/19300902?od=T31&amp;po=2&amp;category=0&amp;groupCd=",
    "summary": "세차 그렇게 자주 하는 편이 아니지만 동네 약간 구석에 있는 작은 셀프세차장이 있습니다. 구석이고 작아서 그런지 사람들이 많이 오지는 않아서 좋더군요 기본, 스노폼 등이 2천원 이어서 별로 부담 없이 이용했는데 오랜만에 가보니 3천원으로 바뀌었네요 가격이야 주변에 3천원 3200원 등 다양하게 있으니 그",
-   "why": "세차 키워드 · 댓글 1 · 조회 1,353",
+   "why": "세차 키워드 · 댓글 1 · 조회 1,362",
    "category": "소비·일상",
    "tags": [
     "일상 썰"
    ],
    "comments": 1,
-   "views": 1353,
+   "views": 1362,
    "published": "",
    "score": 21.7
   },
   {
-   "id": "db64422ee1",
-   "title": "베프와 불륜 저지른 아빠…딸도 친구 아버지와 ‘맞불륜’ 충격 사연 (탐비)",
+   "id": "d70a5ba48e",
+   "title": "재택근무 3일 주차권 안 빌려줬더니 직장 내 왕따…\"규정 위반 시 박탈\" 해외 직장인 사연",
    "source": "구글 뉴스 사연",
-   "url": "https://news.google.com/rss/articles/CBMiXkFVX3lxTE1mdTRqdG5sTGF6OGlHMldrSU80c19TRnZ5QUtsNlV3N1JyaXMwdjhIektQM21VUmR0U2lySk1jRzVqbGRMSDV4cnZMWHVOcVBjZUk1SGxfU2V0cEJyV2fSAWNBVV95cUxQSi1iSHdPQnlhX3c2NWlZQ2E5aFhDaDNwamlZbE0yR2hZakx2TFQ1Y1NSZWFjZXllN0Z3ZzVRa1k3UlFDTzFJZW5zVml5YlQwRHJWdlk2MHB4WjZXaTI4dDRpQ00?oc=5",
-   "summary": "베프와 불륜 저지른 아빠…딸도 친구 아버지와 ‘맞불륜’ 충격 사연 (탐비) 스포츠경향",
-   "why": "딸·아빠 키워드",
-   "category": "부부·가족",
+   "url": "https://news.google.com/rss/articles/CBMiYkFVX3lxTE5kTjNnQ1F6MUhoS3dlY2EwYk5NcFpZN212Rk5XQlh4a1Ayd0dia1k0TEJaOUVhNFNtejg0eGxRSGtLZWdka2syamNOUnhKbWN4enR1WlVMTVpBUm1NckV6NWtB?oc=5",
+   "summary": "재택근무 3일 주차권 안 빌려줬더니 직장 내 왕따…\"규정 위반 시 박탈\" 해외 직장인 사연 매일신문",
+   "why": "직장 키워드",
+   "category": "직장·사회",
    "tags": [
-    "육아 현실"
+    "직장 생존기"
    ],
    "comments": 0,
    "views": 0,
-   "published": "2026-11-10 17:00",
-   "score": 18.0
+   "published": "2026-11-04 17:00",
+   "score": 13.2
   },
   {
-   "id": "8cb4c96b56",
-   "title": "할머니 구순잔치 플래카드 오배송 사건",
-   "source": "보배드림 베스트",
-   "url": "https://www.bobaedream.co.kr/view?code=best&No=1051392&vdate=",
-   "summary": "원문에서 사연 확인 후 6컷으로 풀어보세요.",
-   "why": "배송 키워드 · 댓글 23",
-   "category": "소비·일상",
+   "id": "4ee2735358",
+   "title": "\"5억 넣었다가 4억5000만원 날렸다\"…체중 10㎏ 빠진 직장인의 사연",
+   "source": "구글 뉴스 사연",
+   "url": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE92TWdwVTcwaEVmVllOTEh3NTI2WXpJT1dIOHFvd3V1VGhQWktaM05ZTjhZUVgwb2pad1BuY0I1ZEtqS0J6V2hvTW9mVDRtcTFPREE0TE03eUVDN2toUlhtdg?oc=5",
+   "summary": "\"5억 넣었다가 4억5000만원 날렸다\"…체중 10㎏ 빠진 직장인의 사연 아시아경제",
+   "why": "직장 키워드",
+   "category": "직장·사회",
    "tags": [
-    "일상 썰"
+    "직장 생존기"
    ],
-   "comments": 23,
+   "comments": 0,
    "views": 0,
-   "published": "",
-   "score": 32.2
+   "published": "2026-11-08 17:00",
+   "score": 9.6
   }
  ]
 }
