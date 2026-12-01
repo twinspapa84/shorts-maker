@@ -242,7 +242,7 @@ function render(){
   const items = (DATA.items || []).filter((i) => CAT === "전체" || i.category === CAT);
   $("#count").textContent = items.length ? items.length + "개 소재" : "";
   if (!items.length){
-    list.innerHTML = '<div class="empty">아직 소재가 없어요.<br />Actions에서 <b>Run workflow</b>를 한 번 돌려 주세요.</div>';
+    list.innerHTML = '<div class="empty">아직 소재가 없어요.<br />내일 아침 <b>07:30</b>에 새로 채워집니다.</div>';
     return;
   }
   list.innerHTML = items.map((it, idx) => `
