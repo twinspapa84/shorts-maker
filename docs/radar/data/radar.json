@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-01T18:35:40+09:00",
- "generated_label": "2026-12-01 18:35 KST",
- "count": 10,
+ "generated_at": "2026-12-03T07:33:50+09:00",
+ "generated_label": "2026-12-03 07:33 KST",
+ "count": 11,
  "sources": [
   {
    "name": "뽐뿌 자유게시판",
@@ -11,12 +11,12 @@
   {
    "name": "뽐뿌 유머게시판",
    "ok": true,
-   "collected": 1
+   "collected": 3
   },
   {
    "name": "클리앙 모두의공원",
    "ok": true,
-   "collected": 4
+   "collected": 5
   },
   {
    "name": "보배드림 베스트",
@@ -26,7 +26,7 @@
   {
    "name": "구글 뉴스 사연",
    "ok": true,
-   "collected": 2
+   "collected": 5
   },
   {
    "name": "구글 트렌드",
@@ -36,132 +36,165 @@
  ],
  "items": [
   {
-   "id": "de20806ac1",
-   "title": "학교 점심시간에 아이가 학부모에게 멱살을 잡혔는데 조언좀 해주세요",
-   "source": "보배드림 베스트",
-   "url": "https://www.bobaedream.co.kr/view?code=best&No=1051352&vdate=",
-   "summary": "안녕하세요. 6학년 남자아이고 졸업 1달도 안남았어요.(12월 졸업이에요) 어제 점심시간에 학교 운동장으로 A아빠가 들어와서 저희 아이를 위협하고, 멱살잡이 하고,",
-   "why": "아이·학부모 키워드 · 댓글 70",
+   "id": "e8a54a2008",
+   "title": "동거인 딸 채용 특혜 근황",
+   "source": "뽐뿌 유머게시판",
+   "url": "https://www.ppomppu.co.kr/zboard/view.php?id=humor&no=796532",
+   "summary": "원문에서 사연 확인 후 6컷으로 풀어보세요.",
+   "why": "딸 키워드 · 댓글 304",
    "category": "부부·가족",
    "tags": [
     "육아 현실"
    ],
-   "comments": 70,
+   "comments": 304,
    "views": 0,
-   "published": "",
-   "score": 61.3
+   "published": "2026-12-03 07:04",
+   "score": 49.5
   },
   {
-   "id": "ba7b657c4c",
-   "title": "2만원짜리 배달 요청사항",
+   "id": "45acbc25bb",
+   "title": "가족을 위한 투지의 12살 ㄷ",
    "source": "뽐뿌 유머게시판",
-   "url": "https://www.ppomppu.co.kr/zboard/view.php?id=humor&no=796197",
+   "url": "https://www.ppomppu.co.kr/zboard/view.php?id=humor&no=796528",
    "summary": "원문에서 사연 확인 후 6컷으로 풀어보세요.",
-   "why": "배달 키워드 · 댓글 505",
-   "category": "소비·일상",
+   "why": "가족 키워드 · 댓글 468",
+   "category": "부부·가족",
    "tags": [
-    "생활 밀착"
+    "일상 썰"
    ],
-   "comments": 505,
+   "comments": 468,
    "views": 0,
-   "published": "2026-12-01 18:03",
+   "published": "2026-12-03 06:54",
    "score": 47.3
   },
   {
-   "id": "812a110a4d",
-   "title": "전소연 “퇴사할게요” 어떤 포인트에서 싫다는 건지 말해 줄 수 있어?",
+   "id": "e05668484d",
+   "title": "세탁기 때문에 남편에게 미안한 아내",
    "source": "보배드림 베스트",
-   "url": "https://www.bobaedream.co.kr/view?code=best&No=1051355&vdate=",
+   "url": "https://www.bobaedream.co.kr/view?code=best&No=1051837&vdate=",
    "summary": "원문에서 사연 확인 후 6컷으로 풀어보세요.",
-   "why": "퇴사 키워드 · 댓글 45",
-   "category": "직장·사회",
-   "tags": [
-    "퇴사·연봉 각"
-   ],
-   "comments": 45,
-   "views": 0,
-   "published": "",
-   "score": 39.9
-  },
-  {
-   "id": "93a9b6a3c0",
-   "title": "결혼식 민폐 하객룩",
-   "source": "보배드림 베스트",
-   "url": "https://www.bobaedream.co.kr/view?code=best&No=1051335&vdate=",
-   "summary": "원문에서 사연 확인 후 6컷으로 풀어보세요.",
-   "why": "결혼·결혼식 키워드 · 댓글 41",
+   "why": "남편·아내 키워드 · 댓글 8",
    "category": "부부·가족",
    "tags": [
-    "일상 썰"
+    "아내와의 기싸움",
+    "남편 잔소리"
    ],
-   "comments": 41,
+   "comments": 8,
    "views": 0,
    "published": "",
-   "score": 39.2
+   "score": 41.7
   },
   {
-   "id": "71606140a7",
-   "title": "고기 태웠다고 노래방 템버린 들라는 고기집 진상녀",
+   "id": "aa0b30cb14",
+   "title": "나는 30대 대기업 직장인..동생은 20대 백수",
    "source": "보배드림 베스트",
-   "url": "https://www.bobaedream.co.kr/view?code=best&No=1051367&vdate=",
+   "url": "https://www.bobaedream.co.kr/view?code=best&No=1051791&vdate=",
    "summary": "원문에서 사연 확인 후 6컷으로 풀어보세요.",
-   "why": "진상 키워드 · 댓글 43",
+   "why": "직장 키워드 · 댓글 28",
+   "category": "직장·사회",
+   "tags": [
+    "직장 생존기"
+   ],
+   "comments": 28,
+   "views": 0,
+   "published": "",
+   "score": 39.5
+  },
+  {
+   "id": "6cee56fc58",
+   "title": "월급날 하루만에 후회하는 순간",
+   "source": "보배드림 베스트",
+   "url": "https://www.bobaedream.co.kr/view?code=best&No=1051735&vdate=",
+   "summary": "원문에서 사연 확인 후 6컷으로 풀어보세요.",
+   "why": "월급 키워드 · 댓글 42",
    "category": "직장·사회",
    "tags": [
     "일상 썰"
    ],
-   "comments": 43,
+   "comments": 42,
    "views": 0,
    "published": "",
-   "score": 36.8
+   "score": 36.0
   },
   {
-   "id": "48b0d2e458",
-   "title": "아...쿠팡이츠 1인 배달비가 50%인상했네요..",
-   "source": "클리앙 모두의공원",
-   "url": "https://www.clien.net/service/board/park/19300855?od=T31&amp;po=2&amp;category=0&amp;groupCd=",
-   "summary": "배달 플랫폼 중 프로모션이 가장 낫다 생각했는데...실제 가격차이는 500원 뿐이지만 1인분 시켜먹기엔 또 은근 부담이 생기는군요.",
-   "why": "배달·배달비·쿠팡 키워드 · 댓글 3 · 조회 2,517",
-   "category": "소비·일상",
-   "tags": [
-    "생활 밀착"
-   ],
-   "comments": 3,
-   "views": 2517,
-   "published": "",
-   "score": 32.7
-  },
-  {
-   "id": "0f174478c1",
-   "title": "아파트 28억, 70대 노부부 월소득 120만원인 경우를 위로하는 분들이..",
-   "source": "클리앙 모두의공원",
-   "url": "https://www.clien.net/service/board/park/19300865?od=T31&amp;po=2&amp;category=0&amp;groupCd=",
-   "summary": "많으신 듯합니다 반대로 위로할 수 없다는 분들이 더 많이 계신듯 하고요 저는 솔직히 저런 경우를 위로하는 쪽에 해당하는 사람입니다 저의 경우가 위 사례와 비슷하기 때문일까요? 솔직히 말씀드리자면 그렇습니다 비슷합니다 요즘 솔직하지 못한 사람이 많은데 저는 솔직히 말하겠습니다 정확히 저 사례는 아니지만 최",
-   "why": "부부 키워드 · 댓글 68 · 조회 3,915",
+   "id": "0d46caab21",
+   "title": "맘카페에서 발견한 초딩 학부모 통수 썰",
+   "source": "보배드림 베스트",
+   "url": "https://www.bobaedream.co.kr/view?code=best&No=1051861&vdate=",
+   "summary": "원문에서 사연 확인 후 6컷으로 풀어보세요.",
+   "why": "학부모 키워드 · 댓글 11",
    "category": "부부·가족",
    "tags": [
-    "일상 썰"
+    "육아 현실"
    ],
-   "comments": 68,
-   "views": 3915,
+   "comments": 11,
+   "views": 0,
    "published": "",
-   "score": 31.0
+   "score": 35.9
   },
   {
-   "id": "26774b77bf",
-   "title": "동네 마지막 2천원 셀프세차장이 올랐네요",
+   "id": "4e75c316f0",
+   "title": "아이패드로 독서하는 이유",
    "source": "클리앙 모두의공원",
-   "url": "https://www.clien.net/service/board/park/19300902?od=T31&amp;po=2&amp;category=0&amp;groupCd=",
-   "summary": "세차 그렇게 자주 하는 편이 아니지만 동네 약간 구석에 있는 작은 셀프세차장이 있습니다. 구석이고 작아서 그런지 사람들이 많이 오지는 않아서 좋더군요 기본, 스노폼 등이 2천원 이어서 별로 부담 없이 이용했는데 오랜만에 가보니 3천원으로 바뀌었네요 가격이야 주변에 3천원 3200원 등 다양하게 있으니 그",
-   "why": "세차 키워드 · 댓글 1 · 조회 1,362",
-   "category": "소비·일상",
+   "url": "https://www.clien.net/service/board/park/19301654?od=T31&amp;po=1&amp;category=0&amp;groupCd=",
+   "summary": "독서의 안 요즘 아이패드로 책을 읽는 K씨. 편안하게 앉아 아이패드를 펼쳐 든 중년. 종이를 아끼는 친환경 독서가. 짐을 줄인 미니멀리스트. 그리고 시대를 앞서가는 디지털 지식인의 풍모...같은 것 따위 알빠냐! 언감생심 내가 그런것과 안어울림은 잘 알고 있다. 그냥, 글씨를 키울 수 있어서다. 깨알 같",
+   "why": "아이 키워드 · 댓글 12 · 조회 4,224",
+   "category": "부부·가족",
+   "tags": [
+    "육아 현실"
+   ],
+   "comments": 12,
+   "views": 4224,
+   "published": "",
+   "score": 24.2
+  },
+  {
+   "id": "6e85751207",
+   "title": "AKMU(악뮤) - '손님 (The Guest)'",
+   "source": "클리앙 모두의공원",
+   "url": "https://www.clien.net/service/board/park/19301564?od=T31&amp;po=3&amp;category=0&amp;groupCd=",
+   "summary": "악뮤 캐롤이 나왔었군요. 싱글이라 너무 아쉬운데 당장 10곡 더 추가해서 정규로 했으면 좋겠습니다 ㅠ",
+   "why": "손님 키워드 · 댓글 1 · 조회 645",
+   "category": "직장·사회",
    "tags": [
     "일상 썰"
    ],
    "comments": 1,
-   "views": 1362,
+   "views": 645,
+   "published": "",
+   "score": 22.6
+  },
+  {
+   "id": "a558b99b7c",
+   "title": "저녁으로 가족하고 삼겹살 한쌈 했습니다",
+   "source": "클리앙 모두의공원",
+   "url": "https://www.clien.net/service/board/park/19301588?od=T31&amp;po=2&amp;category=0&amp;groupCd=",
+   "summary": "약간 먹자골목 하고 거리가 좀 있는 변두리에 있는 곳이라 그런가 생삼 가격도 좋고 술도 3천원이라 놀랐네요 ㅎ 근데 왔다갔다 비용 발생하면 그돈이 그돈인건 아닌지..ㅎ 환기 시스템이 얼마나 훌륭한지 고기냄새가 하나도 안 나네유 ㅋ",
+   "why": "가족 키워드 · 댓글 1 · 조회 1,748",
+   "category": "부부·가족",
+   "tags": [
+    "일상 썰"
+   ],
+   "comments": 1,
+   "views": 1748,
    "published": "",
    "score": 21.7
+  },
+  {
+   "id": "438ede11eb",
+   "title": "GDP 대비 국가 전체 토지가격 OECD 주요 국가별 비교",
+   "source": "클리앙 모두의공원",
+   "url": "https://www.clien.net/service/board/park/19301574?od=T31&amp;po=2&amp;category=0&amp;groupCd=",
+   "summary": "GDP 대비 우리 나라 전체 토지 가격은 OECD 주요 국가의 최소 1.5배에서 5배정도 높은 편으로 보여 집니다. 인구와 국토 면적이 2배이상인 일본, 그리고, 땅이 작은 네덜란드 보다 높아요 정부 입장에서는 높은 부동산 가격 때문에 부동산에서 세금 걷어 들이기에 편리 한 것 같네요 링크 https:/",
+   "why": "가격 키워드 · 조회 929",
+   "category": "소비·일상",
+   "tags": [
+    "일상 썰"
+   ],
+   "comments": 0,
+   "views": 929,
+   "published": "",
+   "score": 21.5
   },
   {
    "id": "d70a5ba48e",
@@ -177,23 +210,7 @@
    "comments": 0,
    "views": 0,
    "published": "2026-11-04 17:00",
-   "score": 13.2
-  },
-  {
-   "id": "4ee2735358",
-   "title": "\"5억 넣었다가 4억5000만원 날렸다\"…체중 10㎏ 빠진 직장인의 사연",
-   "source": "구글 뉴스 사연",
-   "url": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE92TWdwVTcwaEVmVllOTEh3NTI2WXpJT1dIOHFvd3V1VGhQWktaM05ZTjhZUVgwb2pad1BuY0I1ZEtqS0J6V2hvTW9mVDRtcTFPREE0TE03eUVDN2toUlhtdg?oc=5",
-   "summary": "\"5억 넣었다가 4억5000만원 날렸다\"…체중 10㎏ 빠진 직장인의 사연 아시아경제",
-   "why": "직장 키워드",
-   "category": "직장·사회",
-   "tags": [
-    "직장 생존기"
-   ],
-   "comments": 0,
-   "views": 0,
-   "published": "2026-11-08 17:00",
-   "score": 9.6
+   "score": 1.2
   }
  ]
 }
