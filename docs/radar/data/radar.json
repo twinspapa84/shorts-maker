@@ -1,32 +1,32 @@
 {
- "generated_at": "2026-12-03T07:33:50+09:00",
- "generated_label": "2026-12-03 07:33 KST",
- "count": 11,
+ "generated_at": "2026-12-04T07:33:41+09:00",
+ "generated_label": "2026-12-04 07:33 KST",
+ "count": 10,
  "sources": [
   {
    "name": "뽐뿌 자유게시판",
    "ok": true,
-   "collected": 0
+   "collected": 2
   },
   {
    "name": "뽐뿌 유머게시판",
    "ok": true,
-   "collected": 3
+   "collected": 2
   },
   {
    "name": "클리앙 모두의공원",
    "ok": true,
-   "collected": 5
+   "collected": 3
   },
   {
    "name": "보배드림 베스트",
    "ok": true,
-   "collected": 6
+   "collected": 2
   },
   {
    "name": "구글 뉴스 사연",
    "ok": true,
-   "collected": 5
+   "collected": 6
   },
   {
    "name": "구글 트렌드",
@@ -36,181 +36,169 @@
  ],
  "items": [
   {
-   "id": "e8a54a2008",
-   "title": "동거인 딸 채용 특혜 근황",
-   "source": "뽐뿌 유머게시판",
-   "url": "https://www.ppomppu.co.kr/zboard/view.php?id=humor&no=796532",
-   "summary": "원문에서 사연 확인 후 6컷으로 풀어보세요.",
-   "why": "딸 키워드 · 댓글 304",
-   "category": "부부·가족",
-   "tags": [
-    "육아 현실"
-   ],
-   "comments": 304,
-   "views": 0,
-   "published": "2026-12-03 07:04",
-   "score": 49.5
-  },
-  {
-   "id": "45acbc25bb",
-   "title": "가족을 위한 투지의 12살 ㄷ",
-   "source": "뽐뿌 유머게시판",
-   "url": "https://www.ppomppu.co.kr/zboard/view.php?id=humor&no=796528",
-   "summary": "원문에서 사연 확인 후 6컷으로 풀어보세요.",
-   "why": "가족 키워드 · 댓글 468",
-   "category": "부부·가족",
+   "id": "f990aa668e",
+   "title": "\"주말마다 교통 마비\" 민원에 서울 도심 마라톤 8개로 제한",
+   "source": "뽐뿌 자유게시판",
+   "url": "https://www.ppomppu.co.kr/zboard/view.php?id=freeboard&no=10210810",
+   "summary": "쏟아지는 교통불편 민원에 내년 서울 도심 마라톤, 14개→8개 확 줄인다-사회ㅣ한국일보서울시는 도심 마라톤 대회로 인한 교통 통제와 시민 불편을 줄이기 위해 내년 마라톤 대회를 대...",
+   "why": "민원 키워드 · 댓글 795",
+   "category": "직장·사회",
    "tags": [
     "일상 썰"
    ],
-   "comments": 468,
+   "comments": 795,
    "views": 0,
-   "published": "2026-12-03 06:54",
-   "score": 47.3
+   "published": "2026-12-04 06:51",
+   "score": 52.4
   },
   {
-   "id": "e05668484d",
-   "title": "세탁기 때문에 남편에게 미안한 아내",
-   "source": "보배드림 베스트",
-   "url": "https://www.bobaedream.co.kr/view?code=best&No=1051837&vdate=",
-   "summary": "원문에서 사연 확인 후 6컷으로 풀어보세요.",
-   "why": "남편·아내 키워드 · 댓글 8",
+   "id": "933290cd9e",
+   "title": "동해가 뜨거워지니 생긴일",
+   "source": "뽐뿌 유머게시판",
+   "url": "https://www.ppomppu.co.kr/zboard/view.php?id=humor&no=796709",
+   "summary": "4배 많아졌는데 왜 가격은 쳐 오르나요",
+   "why": "가격 키워드 · 댓글 1563",
+   "category": "소비·일상",
+   "tags": [
+    "일상 썰"
+   ],
+   "comments": 1563,
+   "views": 0,
+   "published": "2026-12-03 23:22",
+   "score": 48.9
+  },
+  {
+   "id": "895b4e3989",
+   "title": "일본 공정위 우버이츠 독점금지법 위반 조사",
+   "source": "뽐뿌 자유게시판",
+   "url": "https://www.ppomppu.co.kr/zboard/view.php?id=freeboard&no=10210814",
+   "summary": "https://m.newspim.com/news/view/20261203000532문제가 된 서비스는 배달 상품 가격을 음식점 매장 판매가와 동일하게 책정하는 방식이다. 우버이츠는...",
+   "why": "가격·배달 키워드 · 댓글 161",
+   "category": "소비·일상",
+   "tags": [
+    "생활 밀착"
+   ],
+   "comments": 161,
+   "views": 0,
+   "published": "2026-12-04 07:06",
+   "score": 46.6
+  },
+  {
+   "id": "9ac8aa98f6",
+   "title": "\"남편 군 복무 중 임신\"..14세 연하 아내의 '별거' 호소, 무슨 사연? [오은영 결혼지옥]",
+   "source": "구글 뉴스 사연",
+   "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTFByWmhDdm1lWnBBV3p5Zm9rVUl0MklCUF8tSWQ2SXNoVTU0b2pIakh3Z1pob08zX0F5TlFPajRQU3FTbFpnTnBZZ05WdXNfVE9mS2RSRUJjRlNjSnV0SmhwYXE4bGo2emRHWS1peUluOTlmSWc?oc=5",
+   "summary": "\"남편 군 복무 중 임신\"..14세 연하 아내의 '별거' 호소, 무슨 사연? [오은영 결혼지옥] 스타뉴스",
+   "why": "결혼·남편·아내 키워드",
    "category": "부부·가족",
    "tags": [
     "아내와의 기싸움",
-    "남편 잔소리"
+    "남편 잔소리",
+    "부부 갈등 사연"
    ],
-   "comments": 8,
+   "comments": 0,
    "views": 0,
-   "published": "",
-   "score": 41.7
+   "published": "2026-11-22 17:00",
+   "score": 39.2
   },
   {
-   "id": "aa0b30cb14",
-   "title": "나는 30대 대기업 직장인..동생은 20대 백수",
+   "id": "3d3ff38dc8",
+   "title": "제주도로 이사하고 암걸릴뻔한 부부",
    "source": "보배드림 베스트",
-   "url": "https://www.bobaedream.co.kr/view?code=best&No=1051791&vdate=",
+   "url": "https://www.bobaedream.co.kr/view?code=best&No=1052159&vdate=",
    "summary": "원문에서 사연 확인 후 6컷으로 풀어보세요.",
-   "why": "직장 키워드 · 댓글 28",
-   "category": "직장·사회",
-   "tags": [
-    "직장 생존기"
-   ],
-   "comments": 28,
-   "views": 0,
-   "published": "",
-   "score": 39.5
-  },
-  {
-   "id": "6cee56fc58",
-   "title": "월급날 하루만에 후회하는 순간",
-   "source": "보배드림 베스트",
-   "url": "https://www.bobaedream.co.kr/view?code=best&No=1051735&vdate=",
-   "summary": "원문에서 사연 확인 후 6컷으로 풀어보세요.",
-   "why": "월급 키워드 · 댓글 42",
-   "category": "직장·사회",
+   "why": "부부 키워드 · 댓글 27",
+   "category": "부부·가족",
    "tags": [
     "일상 썰"
    ],
-   "comments": 42,
-   "views": 0,
-   "published": "",
-   "score": 36.0
-  },
-  {
-   "id": "0d46caab21",
-   "title": "맘카페에서 발견한 초딩 학부모 통수 썰",
-   "source": "보배드림 베스트",
-   "url": "https://www.bobaedream.co.kr/view?code=best&No=1051861&vdate=",
-   "summary": "원문에서 사연 확인 후 6컷으로 풀어보세요.",
-   "why": "학부모 키워드 · 댓글 11",
-   "category": "부부·가족",
-   "tags": [
-    "육아 현실"
-   ],
-   "comments": 11,
+   "comments": 27,
    "views": 0,
    "published": "",
    "score": 35.9
   },
   {
-   "id": "4e75c316f0",
-   "title": "아이패드로 독서하는 이유",
-   "source": "클리앙 모두의공원",
-   "url": "https://www.clien.net/service/board/park/19301654?od=T31&amp;po=1&amp;category=0&amp;groupCd=",
-   "summary": "독서의 안 요즘 아이패드로 책을 읽는 K씨. 편안하게 앉아 아이패드를 펼쳐 든 중년. 종이를 아끼는 친환경 독서가. 짐을 줄인 미니멀리스트. 그리고 시대를 앞서가는 디지털 지식인의 풍모...같은 것 따위 알빠냐! 언감생심 내가 그런것과 안어울림은 잘 알고 있다. 그냥, 글씨를 키울 수 있어서다. 깨알 같",
-   "why": "아이 키워드 · 댓글 12 · 조회 4,224",
+   "id": "406276cab4",
+   "title": "“난 돈 벌어오는데” 육아 2시간 하고 생색내는 남편…“도와준다는 개념 불편”[사연잇슈]",
+   "source": "구글 뉴스 사연",
+   "url": "https://news.google.com/rss/articles/CBMiV0FVX3lxTE5Xa3E1YXVLR1dUajh1bEgtN0twY2tGVDFGeV9oQzFCQ0RQUmRiMEQ5NDZmZV9WTTZQcWo1YnlxUGRVWG14dEpMRzIyNEprbzBMWHZVdUFTNA?oc=5",
+   "summary": "“난 돈 벌어오는데” 육아 2시간 하고 생색내는 남편…“도와준다는 개념 불편”[사연잇슈] 서울신문",
+   "why": "남편·육아 키워드",
+   "category": "부부·가족",
+   "tags": [
+    "남편 잔소리",
+    "육아 현실"
+   ],
+   "comments": 0,
+   "views": 0,
+   "published": "2026-12-01 15:55",
+   "score": 32.8
+  },
+  {
+   "id": "b2a7480b81",
+   "title": "'결혼 지옥' 아내 \"남편 빚 때문에 해녀 꿈 포기\"…시댁과 절연한 사연",
+   "source": "구글 뉴스 사연",
+   "url": "https://news.google.com/rss/articles/CBMiVEFVX3lxTFBYRXRSNmVnYWVoS293aWlNQThjcHZ5aXVxM0lfUGdPSFBQa180c2xPcXMzN1YtQTJiR1BmVU5FbFhUZXNfRnIwMjFPdXkybWVobVZXWg?oc=5",
+   "summary": "'결혼 지옥' 아내 \"남편 빚 때문에 해녀 꿈 포기\"…시댁과 절연한 사연 이투데이",
+   "why": "결혼·남편·시댁 키워드",
+   "category": "부부·가족",
+   "tags": [
+    "아내와의 기싸움",
+    "남편 잔소리",
+    "명절·가족 모임"
+   ],
+   "comments": 0,
+   "views": 0,
+   "published": "2026-11-16 14:23",
+   "score": 31.2
+  },
+  {
+   "id": "b343581a66",
+   "title": "할일 많은 10살 초3 아이의 릴스",
+   "source": "보배드림 베스트",
+   "url": "https://www.bobaedream.co.kr/view?code=best&No=1052085&vdate=",
+   "summary": "원문에서 사연 확인 후 6컷으로 풀어보세요.",
+   "why": "아이 키워드 · 댓글 26",
    "category": "부부·가족",
    "tags": [
     "육아 현실"
    ],
-   "comments": 12,
-   "views": 4224,
+   "comments": 26,
+   "views": 0,
    "published": "",
-   "score": 24.2
+   "score": 30.0
   },
   {
-   "id": "6e85751207",
-   "title": "AKMU(악뮤) - '손님 (The Guest)'",
+   "id": "ba0a7e07ca",
+   "title": "강금실, '대관업무' 회사 차려 지명 직전 언니에게 넘겨…이해충돌 우려",
    "source": "클리앙 모두의공원",
-   "url": "https://www.clien.net/service/board/park/19301564?od=T31&amp;po=3&amp;category=0&amp;groupCd=",
-   "summary": "악뮤 캐롤이 나왔었군요. 싱글이라 너무 아쉬운데 당장 10곡 더 추가해서 정규로 했으면 좋겠습니다 ㅠ",
-   "why": "손님 키워드 · 댓글 1 · 조회 645",
-   "category": "직장·사회",
-   "tags": [
-    "일상 썰"
-   ],
-   "comments": 1,
-   "views": 645,
-   "published": "",
-   "score": 22.6
-  },
-  {
-   "id": "a558b99b7c",
-   "title": "저녁으로 가족하고 삼겹살 한쌈 했습니다",
-   "source": "클리앙 모두의공원",
-   "url": "https://www.clien.net/service/board/park/19301588?od=T31&amp;po=2&amp;category=0&amp;groupCd=",
-   "summary": "약간 먹자골목 하고 거리가 좀 있는 변두리에 있는 곳이라 그런가 생삼 가격도 좋고 술도 3천원이라 놀랐네요 ㅎ 근데 왔다갔다 비용 발생하면 그돈이 그돈인건 아닌지..ㅎ 환기 시스템이 얼마나 훌륭한지 고기냄새가 하나도 안 나네유 ㅋ",
-   "why": "가족 키워드 · 댓글 1 · 조회 1,748",
-   "category": "부부·가족",
-   "tags": [
-    "일상 썰"
-   ],
-   "comments": 1,
-   "views": 1748,
-   "published": "",
-   "score": 21.7
-  },
-  {
-   "id": "438ede11eb",
-   "title": "GDP 대비 국가 전체 토지가격 OECD 주요 국가별 비교",
-   "source": "클리앙 모두의공원",
-   "url": "https://www.clien.net/service/board/park/19301574?od=T31&amp;po=2&amp;category=0&amp;groupCd=",
-   "summary": "GDP 대비 우리 나라 전체 토지 가격은 OECD 주요 국가의 최소 1.5배에서 5배정도 높은 편으로 보여 집니다. 인구와 국토 면적이 2배이상인 일본, 그리고, 땅이 작은 네덜란드 보다 높아요 정부 입장에서는 높은 부동산 가격 때문에 부동산에서 세금 걷어 들이기에 편리 한 것 같네요 링크 https:/",
-   "why": "가격 키워드 · 조회 929",
-   "category": "소비·일상",
-   "tags": [
-    "일상 썰"
-   ],
-   "comments": 0,
-   "views": 929,
-   "published": "",
-   "score": 21.5
-  },
-  {
-   "id": "d70a5ba48e",
-   "title": "재택근무 3일 주차권 안 빌려줬더니 직장 내 왕따…\"규정 위반 시 박탈\" 해외 직장인 사연",
-   "source": "구글 뉴스 사연",
-   "url": "https://news.google.com/rss/articles/CBMiYkFVX3lxTE5kTjNnQ1F6MUhoS3dlY2EwYk5NcFpZN212Rk5XQlh4a1Ayd0dia1k0TEJaOUVhNFNtejg0eGxRSGtLZWdka2syamNOUnhKbWN4enR1WlVMTVpBUm1NckV6NWtB?oc=5",
-   "summary": "재택근무 3일 주차권 안 빌려줬더니 직장 내 왕따…\"규정 위반 시 박탈\" 해외 직장인 사연 매일신문",
-   "why": "직장 키워드",
+   "url": "https://www.clien.net/service/board/park/19302146?od=T31&amp;po=1&amp;category=0&amp;groupCd=",
+   "summary": "원문에서 사연 확인 후 6컷으로 풀어보세요.",
+   "why": "업무·회사 키워드 · 댓글 5 · 조회 2,645",
    "category": "직장·사회",
    "tags": [
     "직장 생존기"
    ],
-   "comments": 0,
-   "views": 0,
-   "published": "2026-11-04 17:00",
-   "score": 1.2
+   "comments": 5,
+   "views": 2645,
+   "published": "",
+   "score": 27.7
+  },
+  {
+   "id": "f5dd1f97d6",
+   "title": "다이소 수평계 참...",
+   "source": "클리앙 모두의공원",
+   "url": "https://www.clien.net/service/board/park/19302136?od=T31&amp;po=1&amp;category=0&amp;groupCd=",
+   "summary": "자석 달려있는 곳과 홈이 파여있는곳 각각 물방울 위치가 다르네요. 문제는 어느게 더 수평에 가까운건지 모른다는거. 어쩐지 뭐가 이상하더라니.",
+   "why": "다이소 키워드 · 댓글 17 · 조회 4,762",
+   "category": "소비·일상",
+   "tags": [
+    "일상 썰"
+   ],
+   "comments": 17,
+   "views": 4762,
+   "published": "",
+   "score": 23.7
   }
  ]
 }
