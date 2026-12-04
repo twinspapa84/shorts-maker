@@ -80,6 +80,13 @@ AUDIO_DIR = ROOT / "assets" / "audio"
 BGM_PATH = AUDIO_DIR / "bgm_lofi.wav"
 SFX_WHOOSH = AUDIO_DIR / "sfx_whoosh.wav"
 SFX_POP = AUDIO_DIR / "sfx_pop.wav"
+SFX_PUNCH = AUDIO_DIR / "sfx_punch.wav"      # 반전 컷 진입용 (직접 합성한 소리)
+
+# 기본값 — 예전(+12% · 1.0x)이 너무 빠르고 기계적이라 조금 느리게 잡았습니다.
+DEFAULT_VOICE = "ko-KR-InJoonNeural"
+DEFAULT_RATE = "+5%"
+DEFAULT_SPEED = 1.1
+PAUSE_REVEAL_MS = 500        # 반전 컷 앞 짧은 무음(기본)
 
 UA = "shorts-maker/2.0 (https://github.com/twinspapa84/shorts-maker)"
 
@@ -123,6 +130,20 @@ def find_ffmpeg() -> str:
 FFMPEG = find_ffmpeg()
 
 
+def _has_filter(name: str) -> bool:
+    """이 ffmpeg에 필터가 있는지 확인합니다(drawtext는 배포판에 따라 빠져 있을 수 있음)."""
+    try:
+        out = subprocess.run([FFMPEG, "-hide_banner", "-filters"],
+                             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=40)
+        return re.search(rf"\b{name}\b", out.stdout.decode("utf-8", "replace")) is not None
+    except Exception:  # noqa: BLE001
+        return False
+
+
+HAS_DRAWTEXT = _has_filter("drawtext")     # 조회·추천 카운트업에만 쓴다(없으면 숫자 고정)
+HAS_ZOOMEXPAND = _has_filter("zoompan")
+
+
 def run(cmd: list[str], *, quiet: bool = True, timeout: int = 900) -> subprocess.CompletedProcess:
     proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout)
     if proc.returncode != 0:
@@ -146,6 +167,32 @@ def find_font_path() -> Path:
 
 
 FONT_PATH = find_font_path()
+
+
+def _drawtext_works() -> bool:
+    """drawtext 가 실제로 동작하는지(fontfile·한글·%{eif} 확장) 1프레임으로 확인합니다.
+    배포판에 따라 drawtext가 빠져 있을 수 있어, 안 되면 카운트업만 조용히 끕니다."""
+    if not HAS_DRAWTEXT:
+        return False
+    try:
+        import tempfile
+
+        tmp = Path(tempfile.mkdtemp(prefix="dt_")) / "probe.mp4"
+        font = str(FONT_PATH).replace("\\", "/")
+        flt = (f"drawtext=fontfile='{font}':text='조회 %{{eif\\:trunc(12+1*t)\\:d}}'"
+               f":fontsize=14:fontcolor=0x686E78:x=2:y=2")
+        proc = subprocess.run(
+            [FFMPEG, "-hide_banner", "-v", "error", "-y", "-f", "lavfi",
+             "-i", "color=c=white:s=64x64:d=0.2:r=10", "-vf", flt,
+             "-frames:v", "1", str(tmp)],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60,
+        )
+        return proc.returncode == 0 and tmp.exists() and tmp.stat().st_size > 0
+    except Exception:  # noqa: BLE001
+        return False
+
+
+HAS_DRAWTEXT = HAS_DRAWTEXT and _drawtext_works()
 
 
 def load_font(size: int):
@@ -194,6 +241,70 @@ FALLBACK_VOICES = {
     "ko-KR-HyunsuMultilingualNeural": ["ko-KR-HyunsuMultilingualNeural", "ko-KR-InJoonNeural"],
     "ko-KR-SunHiNeural": ["ko-KR-SunHiNeural", "ko-KR-InJoonNeural"],
 }
+
+# 화자 이름 → 목소리. 지정이 없으면 예전처럼 payload의 기본 voice 하나만 씁니다(하위 호환).
+SPEAKER_VOICES = {
+    "dad": "ko-KR-InJoonNeural",
+    "mom": "ko-KR-SunHiNeural",
+    "narrator": "ko-KR-InJoonNeural",
+}
+
+# 같은 화자를 가리키는 다른 이름들 → 위 키로 모아 줍니다(voices 로 한 번에 바꾸려면 필요).
+SPEAKER_ALIASES = {
+    "father": "dad", "husband": "dad", "male": "dad", "아빠": "dad", "아버지": "dad", "남편": "dad",
+    "mother": "mom", "wife": "mom", "female": "mom", "엄마": "mom", "어머니": "mom", "아내": "mom",
+    "narration": "narrator", "해설": "narrator", "나레이션": "narrator",
+}
+
+
+def _voice_spec(value: str) -> str:
+    return re.sub(r"\s+", " ", str(value or "")).strip()
+
+
+def canonical_speaker(name: str) -> str:
+    key = _voice_spec(name).lower()
+    return SPEAKER_ALIASES.get(key, key)
+
+
+def truthy(value) -> bool:
+    """JSON에서 true/"true"/1/"1" 은 켜짐, false/"false"/0/"" 은 꺼짐으로 봅니다."""
+    if isinstance(value, bool):
+        return value
+    return str(value).strip().lower() not in ("", "0", "false", "no", "off")
+
+
+def build_voice_map(payload: dict, default_voice: str = "") -> dict:
+    """payload["voices"] 로 화자별 목소리를 바꿀 수 있습니다. 예: {"mom": "ko-KR-SunHiNeural"}
+
+    따로 정하지 않은 아빠·해설은 payload의 기본 voice를 그대로 씁니다(기존 설정 유지).
+    """
+    out = dict(SPEAKER_VOICES)
+    if default_voice:
+        out["dad"] = default_voice
+        out["narrator"] = default_voice
+    raw = payload.get("voices")
+    if isinstance(raw, dict):
+        for k, v in raw.items():
+            key = canonical_speaker(k)
+            val = _voice_spec(v)
+            if key and val:
+                out[key] = val
+    return out
+
+
+def resolve_voice(voice_map: dict, default_voice: str, *, speaker: str = "", voice: str = "") -> tuple[str, str]:
+    """(목소리 id, 화자 이름) — 화자·목소리 지정이 없으면 기존 기본 보이스 그대로(하위 호환)."""
+    vid = _voice_spec(voice)
+    spk = _voice_spec(speaker)
+    if vid and ("-Neural" in vid or vid.lower().startswith("ko-") or vid.lower().startswith("en-")):
+        return vid, spk.lower()
+    if spk:
+        key = canonical_speaker(spk)
+        return voice_map.get(key) or voice_map.get(spk.lower()) or default_voice, spk
+    if vid:
+        key = canonical_speaker(vid)
+        return voice_map.get(key) or default_voice, vid
+    return default_voice, ""
 
 
 async def _tts_async(text: str, voice: str, rate: str, out_path: Path, pitch: str = "+0Hz", volume: str = "+0%") -> list[dict]:
@@ -300,24 +411,79 @@ def trim_silence(src: Path, dst: Path, head: float = 0.05, tail: float = 0.14,
     return len(out) / float(sr), start / float(sr)
 
 
-def synthesize_cut(text: str, voice: str, rate: str, out_mp3: Path,
-                   pitch: str = "+0Hz") -> tuple[list[dict], float, Path]:
-    """나레이션을 **문장 단위**로 읽히고, 문장 사이 빈틈만 일정하게(0.16초) 이어 붙입니다.
+def cut_segments(cut: dict, narration: str, voice_map: dict, default_voice: str) -> tuple[list[dict], str]:
+    """컷에서 읽을 대사 목록을 뽑습니다. → (segments, 읽을 전체 문장)
 
-    · 자막 덩어리(14자)마다 쪼개 합성하면 문장 중간에서 호흡·억양이 리셋되어 목소리가 뚝 끊깁니다.
-    · 컷 전체를 한 번에 읽히면 자연스럽지만 edge-tts가 문장 사이에 1초 넘는 정적을 넣어 템포가 무너집니다.
-    → 문장 경계에서만 나누고 사이 쉼을 0.16초로 고정합니다.
-    시각은 edge-tts WordBoundary(낱말별 실제 시각)를 문장별로 이어 붙여 만듭니다.
-
-    반환: (문장 쉼을 반영한 WordBoundary 목록, 무음 정리 후 길이, 합친 WAV 경로)
+    · cuts[].dialog = [{"speaker": "dad", "text": "..."}, ...] 이면 대사 블록마다 화자를 따로 씁니다(대화형).
+    · dialog 문자열은 "아빠: 대사" / "엄마: 대사" 형식도 됩니다.
+    · dialog가 없으면 narration 한 덩어리를 cuts[].speaker / cuts[].voice 목소리로 읽습니다.
     """
-    sentences = split_sentences(text) or [text.strip()]
+    segs: list[dict] = []
+    raw = cut.get("dialog")
+    if raw is None:
+        raw = cut.get("lines")
+    if isinstance(raw, dict):
+        raw = [raw]
+    if isinstance(raw, list) and raw:
+        for item in raw:
+            speaker, voice, text = "", "", ""
+            if isinstance(item, dict):
+                text = str(item.get("text") or item.get("narration") or item.get("subtitle") or "").strip()
+                speaker = item.get("speaker", "") or ""
+                voice = item.get("voice", "") or ""
+            elif isinstance(item, str):
+                text = item.strip()
+                m = re.match(r"^([^:：]{1,12})[:：]\s*(.+)$", text)
+                if m:
+                    speaker, text = m.group(1), m.group(2).strip()
+            if not text:
+                continue
+            v, spk = resolve_voice(voice_map, default_voice, speaker=str(speaker), voice=str(voice))
+            segs.append({"text": text, "voice": v, "speaker": spk, "speaker_key": canonical_speaker(spk)})
+
+    if not segs:
+        text = (narration or "").strip()
+        if text:
+            v, spk = resolve_voice(voice_map, default_voice,
+                                   speaker=str(cut.get("speaker") or ""),
+                                   voice=str(cut.get("voice") or ""))
+            segs = [{"text": text, "voice": v, "speaker": spk, "speaker_key": canonical_speaker(spk)}]
+
+    spoken = " ".join(re.sub(r"\s+", " ", s["text"]).strip() for s in segs if s.get("text"))
+    return segs, spoken
+
+
+def synthesize_segments(segments: list[dict], rate: str, out_mp3: Path,
+                        pitch: str = "+0Hz", lead_pause: float = 0.0) -> tuple[list[dict], float, Path]:
+    """여러 화자의 대사를 이어 붙여 한 컷의 음성을 만듭니다.
+
+    · 문장 단위로 읽고 사이 쉼을 0.16초로 고정합니다(문장 중간 끊김 없음).
+    · 화자가 바뀌는 자리는 쉼을 조금 더(1.7배) 둬서 대화처럼 들리게 합니다.
+    · lead_pause > 0 이면 앞에 그만큼 무음을 깝니다(반전 컷 직전 0.5초 정적).
+    반환: (WordBoundary 목록, 무음 정리 후 길이, 합친 WAV 경로) — 시각은 lead_pause 만큼 밀려 있습니다.
+    """
+    jobs: list[tuple[str, tuple[str, str]]] = []
+    for seg in segments:
+        text = re.sub(r"\s+", " ", str(seg.get("text") or "")).strip()
+        if not text:
+            continue
+        voice = str(seg.get("voice") or DEFAULT_VOICE)
+        spk = str(seg.get("speaker") or "")
+        for sent in split_sentences(text) or [text]:
+            jobs.append((sent, (voice, spk)))
+    if not jobs:
+        raise RuntimeError("읽을 대사가 없습니다")
+
     merged = array.array("h")
     sr = TTS_SR
     bounds: list[dict] = []
     offset = 0.0
+    lead = max(0.0, float(lead_pause or 0.0))
+    if lead > 0:
+        merged.extend(array.array("h", [0] * int(lead * sr)))
+        offset += lead
     try:
-        for k, sent in enumerate(sentences):
+        for k, (sent, (voice, spk)) in enumerate(jobs):
             raw = out_mp3.with_name(f"{out_mp3.stem}_s{k}.mp3")
             clean = raw.with_suffix(".wav")
             if k:
@@ -331,25 +497,39 @@ def synthesize_cut(text: str, voice: str, rate: str, out_mp3: Path,
                     "offset": offset + max(0.0, float(b.get("offset", 0.0)) - head_off),
                     "duration": float(b.get("duration", 0.0) or 0.0),
                     "text": str(b.get("text") or ""),
+                    "voice": voice,
+                    "speaker": spk,
                 })
             samples, sr = _read_wav_mono(clean)
             merged.extend(samples)
             offset += len(samples) / float(sr)
-            if k < len(sentences) - 1:
-                merged.extend(array.array("h", [0] * int(SENT_GAP * sr)))
-                offset += SENT_GAP
+            if k < len(jobs) - 1:
+                gap = SENT_GAP * (1.7 if jobs[k + 1][1][0] != voice else 1.0)
+                merged.extend(array.array("h", [0] * int(gap * sr)))
+                offset += gap
     except Exception as e:  # noqa: BLE001
         log(f"  문장 단위 TTS 실패 → 컷 전체로 다시 시도합니다: {e}")
+        text = " ".join(t for t, _v in jobs)
+        voice = jobs[0][1][0]
         sb = synthesize(text, voice, rate, out_mp3, pitch=pitch)
-        dur, head_off = trim_silence(out_mp3, out_mp3.with_suffix(".clean.wav"))
+        clean = out_mp3.with_suffix(".clean.wav")
+        dur, head_off = trim_silence(out_mp3, clean)
         shifted = [{"offset": max(0.0, float(b.get("offset", 0.0)) - head_off),
                     "duration": float(b.get("duration", 0.0) or 0.0),
-                    "text": str(b.get("text") or "")} for b in sb]
-        return shifted, dur, out_mp3.with_suffix(".clean.wav")
+                    "text": str(b.get("text") or ""),
+                    "voice": voice, "speaker": jobs[0][1][1]} for b in sb]
+        return shifted, dur, clean
 
     audio_path = out_mp3.with_name(f"{out_mp3.stem}.wav")
     _write_wav_mono(audio_path, merged, sr)
     return bounds, len(merged) / float(sr), audio_path
+
+
+def synthesize_cut(text: str, voice: str, rate: str, out_mp3: Path,
+                   pitch: str = "+0Hz") -> tuple[list[dict], float, Path]:
+    """한 목소리로 읽는 예전 방식(하위 호환) — 내부는 synthesize_segments와 같습니다."""
+    return synthesize_segments([{"text": text, "voice": voice, "speaker": ""}],
+                               rate, out_mp3, pitch=pitch)
 
 
 # ----------------------------------------------------------------------------
@@ -1832,20 +2012,23 @@ def narration_char_times(nar_text: str, bounds: list[dict], voice_dur: float) ->
 
 
 def subtitle_times(parts: list[str], nar_text: str, bounds: list[dict],
-                   voice_dur: float, dur: float, *, min_show: float = 0.42) -> list[tuple[float, float]]:
+                   voice_dur: float, dur: float, *, min_show: float = 0.42,
+                   lead: float = 0.0) -> list[tuple[float, float]]:
     """화면 자막 덩어리별 (시작, 끝) 시각.
 
     · 자막 글자를 나레이션 글자에 대어(SequenceMatcher) 실제 말해지는 시각을 찾고
     · 못 찾은 조각은 이웃 조각 시각 사이를 비율로 메우고
     · 자막은 다음 자막이 뜰 때까지 유지(빈틈 0초)
     · 마지막 자막은 컷 끝(엔딩 여운)까지 유지 — 끝 시간을 cut_duration으로 연장
+    · lead > 0 이면 컷 앞 무음(반전 컷 정적) 동안은 비워 두고 그 뒤에 첫 자막을 띄웁니다
     """
     parts = [p for p in (parts or []) if p and p.strip()]
     if not parts:
         return []
     n = len(parts)
+    lead = max(0.0, float(lead or 0.0))
     if n == 1:
-        return [(0.0, round(dur, 3))]
+        return [(round(min(lead, dur), 3), round(dur, 3))]
 
     nar = _norm_stream(nar_text)
     char_t = narration_char_times(nar_text, bounds, voice_dur)
@@ -1911,6 +2094,14 @@ def subtitle_times(parts: list[str], nar_text: str, bounds: list[dict],
         if starts[k] < starts[k - 1]:
             starts[k] = starts[k - 1]
 
+    # 반전 컷 정적(lead) — 그 전에는 화면을 비워 두고 첫 자막은 말소리와 함께
+    if lead > 0:
+        starts = [max(s, min(lead, cap)) for s in starts]
+        starts[0] = min(lead, cap)
+        for k in range(1, n):
+            if starts[k] < starts[k - 1]:
+                starts[k] = starts[k - 1]
+
     out: list[tuple[float, float]] = []
     for k in range(n):
         s = round(starts[k], 3)
@@ -1944,10 +2135,12 @@ CM_TITLE_TOP = 214
 CM_TITLE_BOTTOM = 566
 CM_DEFAULT_BOARD = "썰랄라"
 CM_CHUNK_LEN = 26
+CM_VIEWS_X = 556         # 메타바 오른쪽: 조회
+CM_LIKES_X = 850         # 메타바 오른쪽: 추천
 
 
 def community_info(payload: dict) -> dict:
-    """payload에서 게시판명·시간·댓글수를 뽑습니다. 없으면 제목 기준으로 자연스럽게 만듭니다."""
+    """payload에서 게시판명·시간·댓글·조회·추천을 뽑습니다. 없으면 제목 기준으로 자연스럽게 만듭니다."""
     seed = int(hashlib.sha256(str(payload.get("title") or "").encode("utf-8")).hexdigest()[:6], 16)
     board = re.sub(r"\s+", " ", str(payload.get("board_name") or "").strip()) or CM_DEFAULT_BOARD
     t = str(payload.get("time") or "").strip()
@@ -1959,10 +2152,24 @@ def community_info(payload: dict) -> dict:
         comments = 0
     if comments <= 0:
         comments = 17 + (seed // 13) % 480
+    try:
+        views = int(str(payload.get("views") or 0).replace(",", ""))
+    except Exception:  # noqa: BLE001
+        views = 0
+    if views <= 0:
+        views = 1200 + seed % 7300
+    try:
+        likes = int(str(payload.get("likes") or 0).replace(",", ""))
+    except Exception:  # noqa: BLE001
+        likes = 0
+    if likes <= 0:
+        likes = max(3, int(views / (38 + (seed // 31) % 42)))
     return {
         "board": board[:16],
         "time": t,
         "comments": comments,
+        "views": views,
+        "likes": likes,
         "kicker": re.sub(r"\s+", " ", str(payload.get("kicker") or "").strip())[:40],
     }
 
@@ -2029,8 +2236,12 @@ def community_layout(title: str, info: dict) -> dict:
     }
 
 
-def make_community_overlay(info: dict, layout: dict, index: int, total: int, dest: Path) -> Path:
-    """커뮤니티 스킨 배경 한 장 — 흰 바탕 + 하늘색 게시판 헤더 + 제목 + 메타바 + 구분선."""
+def make_community_overlay(info: dict, layout: dict, index: int, total: int, dest: Path,
+                           *, static_counts: bool = True) -> Path:
+    """커뮤니티 스킨 배경 한 장 — 흰 바탕 + 하늘색 게시판 헤더 + 제목 + 메타바 + 구분선.
+
+    static_counts=False 이면 조회·추천 숫자는 그리지 않습니다(drawtext로 올라가는 숫자를 얹을 때).
+    """
     from PIL import Image, ImageDraw
 
     img = Image.new("RGB", (W, H), (255, 255, 255))
@@ -2078,8 +2289,37 @@ def make_community_overlay(info: dict, layout: dict, index: int, total: int, des
     # 6) 얇은 구분선
     d.line([(58, layout["divider"]), (W - 58, layout["divider"])], fill=CM_LINE, width=3)
 
+    # 7) 메타바 오른쪽 — 조회·추천 (카운트업을 켜면 drawtext가 이 자리에 숫자를 그립니다)
+    if static_counts:
+        cf = load_font(38)
+        d.text((CM_VIEWS_X, layout["meta2"]), f"조회 {info.get('views', 0):,}",
+               font=cf, fill=CM_MUTED, anchor="lm")
+        d.text((CM_LIKES_X, layout["meta2"]), f"추천 {info.get('likes', 0):,}",
+               font=cf, fill=CM_MUTED, anchor="lm")
+
     img.save(dest)
     return dest
+
+
+def count_up_filter(info: dict, index: int, layout: dict) -> str:
+    """상단 조회·추천 숫자가 아주 조금씩 올라가는 연출 — drawtext 하나씩만 쓰는 가벼운 필터.
+    (컷마다 시작값을 조금씩 올려서 컷이 바뀔 때 숫자가 자연스럽게 누적됩니다.)"""
+    if not HAS_DRAWTEXT:
+        return ""
+    try:
+        v0 = int(info.get("views") or 0) + index * 37
+        l0 = int(info.get("likes") or 0) + index * 4
+    except Exception:  # noqa: BLE001
+        return ""
+    y = int(layout["meta2"] - 38 * 0.62)
+    font = str(FONT_PATH).replace("\\", "/").replace(":", "\\:")
+    both = (
+        f"drawtext=fontfile='{font}':text='조회 %{{eif\\:trunc({v0}+1.1*t)\\:d}}'"
+        f":fontsize=38:fontcolor=0x686E78:x={CM_VIEWS_X}:y={y},"
+        f"drawtext=fontfile='{font}':text='추천 %{{eif\\:trunc({l0}+0.16*t)\\:d}}'"
+        f":fontsize=38:fontcolor=0x686E78:x={CM_LIKES_X}:y={y}"
+    )
+    return both
 
 
 def pick_community_font(texts: list[str]):
@@ -2150,6 +2390,68 @@ def make_community_body(chunk, font, body_h: int, dest: Path) -> Path:
             d.text((xx, cy), txt, font=font, fill=(*CM_INK, 255), anchor="lm")
             xx += wd
 
+    img.save(dest)
+    return dest
+
+
+def community_line_specs(disp_tokens, font, body_h: int, max_lines: int = 3) -> list[dict]:
+    """커뮤니티 본문을 '한 줄 = 한 조각'으로 나누고, 그 줄이 화면 어디(y)에 놀지를 정합니다.
+
+    TTS 시각에 맞춰 줄이 하나씩 나타나려면 조각이 줄 단위여야 합니다.
+    줄이 많으면 3줄짜리 페이지로 나누고, 페이지 안에서 세로 가운데에 놓습니다.
+    """
+    from PIL import Image, ImageDraw
+
+    if isinstance(disp_tokens, str):
+        disp_tokens = parse_tokens(disp_tokens)
+    plain, styles = chunk_styled_text(disp_tokens)
+    if not plain:
+        return []
+    probe = ImageDraw.Draw(Image.new("RGB", (8, 8)))
+    lines = wrap_lines_with_offsets(probe, plain, font, CM_BODY_W)
+    if not lines:
+        return []
+    line_h = int(font.size * 1.32)
+    per_page = max(1, min(max_lines, int(body_h // max(line_h, 1)) or 1))
+    specs: list[dict] = []
+    for k, (line, start) in enumerate(lines):
+        page, pos = divmod(k, per_page)
+        count = min(per_page, len(lines) - page * per_page)
+        block_h = line_h * count
+        y0 = (body_h - block_h) / 2
+        specs.append({
+            "line": line, "styles": styles, "start": start,
+            "cy": y0 + line_h * pos + line_h / 2, "page": page,
+        })
+    return specs
+
+
+def make_community_line(spec: dict, font, body_h: int, dest: Path) -> Path:
+    """커뮤니티 본문 한 줄 — 굵은 검정 글씨 + **강조** 형광펜. 그 줄 위치에만 그립니다."""
+    from PIL import Image, ImageDraw
+
+    line, styles, start, cy = spec["line"], spec["styles"], spec["start"], spec["cy"]
+    img = Image.new("RGBA", (W, body_h), (0, 0, 0, 0))
+    if not line.strip():
+        img.save(dest)
+        return dest
+    d = ImageDraw.Draw(img, "RGBA")
+    runs = _line_runs(line, styles, start)
+    widths = [text_width(d, txt, font) for txt, _ in runs]
+    total_w = sum(widths)
+    x = (W - total_w) / 2
+    xx = x
+    for (txt, hi), wd in zip(runs, widths):
+        if hi and txt.strip():
+            d.rounded_rectangle(
+                [xx - 6, cy - font.size * 0.56, xx + wd + 6, cy + font.size * 0.34],
+                radius=10, fill=(*CM_MARK, 255),
+            )
+        xx += wd
+    xx = x
+    for (txt, _hi), wd in zip(runs, widths):
+        d.text((xx, cy), txt, font=font, fill=(*CM_INK, 255), anchor="lm")
+        xx += wd
     img.save(dest)
     return dest
 
@@ -2283,11 +2585,21 @@ def card_geometry(src_w: int, src_h: int) -> tuple[int, int, int, int]:
 def effect_filter(effect: str, dur: float, width: int = W, height: int = H) -> str:
     """컷 시작 효과 — 비주얼 레이어에만 적용됩니다(자막은 이 뒤에 선명하게 얹힘).
       zoom_in : 컷 초반(약 45%)까지 강하게 줌인한 뒤 유지
+      punch   : 반전 컷용 — 0.3초 만에 빠르게 당겼다가 살짝 풀리는 임팩트 줌
       flash   : 시작 0.18초 흰색 플래시가 살짝 바램
       shake   : 시작 0.25초 미세 흔들림
     커뮤니티 스킨에서는 게시판이 흔들리지 않도록 사진 프레임 안쪽(width×height)에만 겁니다.
     """
     effect = (effect or "").strip().lower()
+    if effect in ("punch", "zoom_punch", "impact"):
+        d1 = max(int(round(0.30 * FPS)), 1)     # 0.3초 동안 빠르게 당김
+        d2 = max(int(round(0.22 * FPS)), 1)     # 살짝 풀리는 구간(오버슈트)
+        return (
+            f"format=rgb24,scale={width * 3 // 2}:{height * 3 // 2}:flags=lanczos,"
+            f"zoompan=z='1+0.15*min(on/{d1},1)-0.025*max(0,min((on-{d1})/{d2},1))':"
+            f"x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':"
+            f"d=1:s={width}x{height}:fps={FPS},setsar=1"
+        )
     if effect == "flash":
         return "format=rgb24,fade=t=in:st=0:d=0.18:color=white"
     if effect == "shake":
@@ -2328,6 +2640,11 @@ def render_cut(
     sfx: str = "",
     speed: float = 1.0,
     character_state: str = "",
+    segments: list[dict] | None = None,
+    pause_before_ms: int = 0,
+    zoom_punch: bool = False,
+    body_reveal: bool = True,
+    count_up: bool = True,
 ) -> dict:
     idx = index
     is_last = idx == total - 1
@@ -2344,15 +2661,35 @@ def render_cut(
     disp_src = subtitle.strip() or narration.strip() or tts_text
     disp_tokens = parse_tokens(disp_src) or nar_tokens
 
+    # ── 반전 연출: 컷 앞 짧은 무음 + 컷 진입 임팩트 줌 + 효과음 ──
+    punch = bool(zoom_punch) or str(effect or "").strip().lower() in ("punch", "zoom_punch", "impact")
+    if punch:
+        if not str(effect or "").strip():
+            effect = "punch"
+        if not str(sfx or "").strip():
+            sfx = "punch"
+    try:
+        pause = max(0.0, min(2.0, float(pause_before_ms or 0) / 1000.0))
+    except Exception:  # noqa: BLE001
+        pause = 0.0
+    if idx == 0:
+        pause = 0.0        # 첫 컷 앞 정적은 인트로를 망칩니다
+
     chunk_max = CM_CHUNK_LEN if community else CHUNK_MAX_LEN
     nar_chunks = split_chunks_tokens(nar_tokens, max_len=chunk_max) or [nar_tokens]
     chunk_texts = [tokens_plain(c) for c in nar_chunks]
 
     # ── 음성은 컷 단위로 한 번에 (문장 중간에서 목소리가 끊기지 않도록) ──
     raw_audio = work / f"voice_{idx:02d}.mp3"
-    sents = split_sentences(tts_text)
-    log(f"[{idx + 1}/{total}] 음성 생성 중… (문장 {len(sents)}개)")
-    bounds, voice_dur, audio_path = synthesize_cut(tts_text, voice, rate, raw_audio, pitch=pitch)
+    segs = segments if segments else [{"text": tts_text, "voice": voice, "speaker": ""}]
+    speakers = [s.get("speaker") or "" for s in segs if (s.get("text") or "").strip()]
+    speaker_keys = sorted({s.get("speaker_key") or "" for s in segs
+                           if (s.get("text") or "").strip() and s.get("speaker_key")})
+    voices_used = sorted({s.get("voice") or voice for s in segs if (s.get("text") or "").strip()})
+    log(f"[{idx + 1}/{total}] 음성 생성 중… (대사 {len(segs)}조각"
+        + (f" · 화자 {'/'.join(s for s in speakers if s)}" if any(speakers) else "")
+        + (f" · 앞 무음 {pause:.1f}s" if pause > 0 else "") + ")")
+    bounds, voice_dur, audio_path = synthesize_segments(segs, rate, raw_audio, pitch=pitch, lead_pause=pause)
     if not bounds:
         log("  WordBoundary 없음 — 글자 수 비율로 자막 시간을 배분합니다")
 
@@ -2361,11 +2698,21 @@ def render_cut(
 
     # ── 화면 자막: subtitle을 호흡 단위(최대 14자)로 나누고 WordBoundary로 말 시각에 맞춤 ──
     disp_groups = split_chunks_tokens(disp_tokens, max_len=chunk_max) or [disp_tokens]
-    times = subtitle_times([tokens_plain(g) for g in disp_groups],
-                           tts_text, bounds, voice_dur, dur)
-
     font = sub_font or (pick_community_font([tokens_plain(g) for g in disp_groups]) if community
                         else pick_sub_font([tokens_plain(g) for g in disp_groups]))
+
+    # ── 커뮤니티 본문은 줄 단위로 하나씩 나타나게 (TTS 시각에 맞춰) ──
+    line_specs = None
+    if community and body_reveal:
+        line_specs = community_line_specs(disp_tokens, font, layout["body_h"])
+    parts_for_times = ([s["line"] for s in line_specs] if line_specs
+                       else [tokens_plain(g) for g in disp_groups])
+    times = subtitle_times(parts_for_times, tts_text, bounds, voice_dur, dur, lead=pause)
+    if line_specs and len(times) != len(line_specs):      # 빈 줄로 어긋나면 안전하게 예전 방식으로
+        line_specs = None
+        times = subtitle_times([tokens_plain(g) for g in disp_groups],
+                               tts_text, bounds, voice_dur, dur, lead=pause)
+
 
     is_clip = visual_kind.startswith("clip") and not community
     clip_fill = visual_kind.endswith("fill") and not community
@@ -2398,17 +2745,21 @@ def render_cut(
         inputs += ["-loop", "1", "-framerate", str(FPS), "-i", visual]
 
     if community:
-        ui = make_community_overlay(cm_info, layout, idx, total, work / f"ui_{idx:02d}.png")
+        ui = make_community_overlay(cm_info, layout, idx, total, work / f"ui_{idx:02d}.png",
+                                    static_counts=not (count_up and HAS_DRAWTEXT))
     else:
         ui = make_ui_overlay(title, idx, total, work / f"ui_{idx:02d}.png")
     inputs += ["-loop", "1", "-framerate", str(FPS), "-i", str(ui)]
     ui_idx = 1 if not still_card else 2
     strip_paths: list[Path] = []
-    for k, chunk in enumerate(disp_groups):
-        if community:
-            sp = make_community_body(chunk, font, layout["body_h"], work / f"sub_{idx:02d}_{k}.png")
+    n_strips = len(line_specs) if line_specs else len(disp_groups)
+    for k in range(n_strips):
+        if line_specs:
+            sp = make_community_line(line_specs[k], font, layout["body_h"], work / f"sub_{idx:02d}_{k}.png")
+        elif community:
+            sp = make_community_body(disp_groups[k], font, layout["body_h"], work / f"sub_{idx:02d}_{k}.png")
         else:
-            sp = make_subtitle_strip(chunk, font, work / f"sub_{idx:02d}_{k}.png")
+            sp = make_subtitle_strip(disp_groups[k], font, work / f"sub_{idx:02d}_{k}.png")
         strip_paths.append(sp)
         inputs += ["-loop", "1", "-framerate", str(FPS), "-i", str(sp)]
     next_idx = ui_idx + 1 + len(strip_paths)
@@ -2527,12 +2878,22 @@ def render_cut(
         filt.append(f"[{prev}][{ui_idx}:v]overlay=0:0:format=auto[v{n}]")
         prev = f"v{n}"
         n += 1
+    elif count_up:
+        dtx = count_up_filter(cm_info, idx, layout)
+        if dtx:
+            filt.append(f"[{prev}]{dtx}[v{n}]")
+            prev = f"v{n}"
+            n += 1
     for k, (s, e) in enumerate(times):
         if e <= s + 0.001:
             continue
+        src = f"{ui_idx + 1 + k}:v"
+        if line_specs:      # 커뮤니티 줄 등장 — 짧게 페이드 인 하고 그대로 남습니다
+            filt.append(f"[{src}]format=rgba,fade=t=in:st={s:.3f}:d=0.12:alpha=1[ln{k}]")
+            src = f"ln{k}"
         # 자막은 하드컷 — 이전 자막이 끝나는 순간 다음 자막이 바로 뜨고 겹치지 않습니다
         filt.append(
-            f"[{prev}][{ui_idx + 1 + k}:v]overlay=0:{layout['body_y'] if community else STRIP_Y}:"
+            f"[{prev}][{src}]overlay=0:{layout['body_y'] if community else STRIP_Y}:"
             f"enable='gte(t,{s:.3f})*lt(t,{e:.3f})':format=auto[v{n}]"
         )
         prev = f"v{n}"
@@ -2553,7 +2914,9 @@ def render_cut(
         afilter.append(f"afade=t=out:st={max(dur - 0.3, 0.1):.3f}:d=0.3")
 
     out = work / f"cut_{idx:02d}.mp4"
-    log(f"[{idx + 1}/{total}] 컷 렌더링 ({dur:.1f}s · {visual_kind} · 자막 {len(disp_groups)}조각)…")
+    log(f"[{idx + 1}/{total}] 컷 렌더링 ({dur:.1f}s · {visual_kind} · "
+        f"{('줄 ' + str(len(line_specs))) if line_specs else ('자막 ' + str(len(disp_groups)) + '조각')})"
+        + (" · 펀치" if punch else "") + "…")
     cmd = [
         FFMPEG, "-y", *inputs,
         "-filter_complex", ";".join(filt),
@@ -2571,8 +2934,15 @@ def render_cut(
         "index": idx + 1,
         "narration": tts_text,
         "subtitle": subtitle,
+        "speaker": "/".join([s for s in speakers if s]),
+        "speaker_keys": speaker_keys,
+        "voices_used": voices_used,
+        "pause_before_ms": int(round(pause * 1000)),
+        "zoom_punch": punch,
+        "dialog_texts": [re.sub(r"\s+", " ", s["text"]).strip() for s in segs if (s.get("text") or "").strip()],
         "chunks": [tokens_plain(c) for c in nar_chunks],
-        "subtitle_chunks": [tokens_plain(g) for g in disp_groups],
+        "subtitle_chunks": ([s["line"] for s in line_specs] if line_specs
+                            else [tokens_plain(g) for g in disp_groups]),
         "effect": (effect or "").strip().lower(),
         "sfx": (sfx or "").strip().lower(),
         "subtitle_times": [[s, e] for s, e in times],
@@ -2614,21 +2984,22 @@ def mix_audio(
     SFX는 자동 컷 전환 whoosh + 컷별 지정(payload cuts[].sfx) 두 가지이며,
     같은 지점에 둘이 겹치면 컷별 지정만 넣습니다."""
     cut_sfx = [(round(float(t), 3), str(k or "").strip().lower()) for t, k in (sfx_events or [])]
-    cut_sfx = [(t, k) for t, k in cut_sfx if k in ("whoosh", "pop")]
+    cut_sfx = [(t, k) for t, k in cut_sfx if k in ("whoosh", "pop", "punch")]
     bgm_ok = use_bgm and BGM_PATH.exists()
 
     events: list[tuple[float, str, float, float]] = []      # (시각, 종류, 볼륨, 선행)
     if use_sfx:
         for t, kind in cut_sfx:
             if 0.0 <= t < total - 0.05:
-                events.append((t, kind, 0.34 if kind == "pop" else 0.32, 0.0))
+                gain = {"pop": 0.34, "punch": 0.52}.get(kind, 0.32)
+                events.append((t, kind, gain, 0.0))
         for b in starts[1:]:
             if not (0.2 < b < total - 0.45):
                 continue
             if any(abs(t - b) < 0.6 for t, _k in cut_sfx):   # 컷별 SFX와 중복 방지
                 continue
             events.append((b, "whoosh", 0.30, 0.12))
-    files = {"whoosh": SFX_WHOOSH, "pop": SFX_POP}
+    files = {"whoosh": SFX_WHOOSH, "pop": SFX_POP, "punch": SFX_PUNCH}
     events = [e for e in events if files[e[1]].exists()]
 
     if not bgm_ok and not events:
@@ -2648,7 +3019,7 @@ def mix_audio(
         mix_labels.append("[bgm]")
         idx += 1
 
-    for kind, tag in (("whoosh", "w"), ("pop", "p")):
+    for kind, tag in (("whoosh", "w"), ("pop", "p"), ("punch", "x")):
         items = [e for e in events if e[1] == kind]
         if not items:
             continue
@@ -2785,8 +3156,8 @@ def qc_check(cuts: list[dict], *, gap_max: float = 0.1, min_tail: float = 1.0,
         n = c.get("index")
         dur = float(c.get("duration") or 0)
         times = c.get("subtitle_times") or []
-
-        prev = 0.0
+        # 반전 컷은 첫 자막 전에 의도한 침목이 있습니다(그만큼은 빈 구간으로 보지 않음)
+        prev = float(c.get("pause_before_ms") or 0) / 1000.0
         for k, span in enumerate(times):
             s, e = float(span[0]), float(span[1])
             if s - prev > gap_max:
@@ -2811,6 +3182,14 @@ def qc_check(cuts: list[dict], *, gap_max: float = 0.1, min_tail: float = 1.0,
             warns.append(f"CUT {n}: subtitle 이 비어 있습니다")
         cov = keyword_coverage(nar, sub)
         missing = [w for w in content_words(nar) if not _word_in(w, strip_marks(sub))]
+        # 대사 블록(dialog) 컷은 자막이 한 대사만 줄여 보여 주므로 그 대사와 짝을 지어 평가합니다
+        best_line = ""
+        for line in c.get("dialog_texts") or []:
+            line_cov = keyword_coverage(line, sub)
+            if line_cov > cov:
+                cov, best_line = line_cov, str(line)
+        if best_line:
+            missing = [w for w in content_words(best_line) if not _word_in(w, strip_marks(sub))]
         per_cut.append({"cut": n, "keyword_coverage": round(cov, 2),
                         "missing_keywords": missing[:4]})
         if nar.strip() and sub.strip() and cov < cover_min:
@@ -2876,8 +3255,9 @@ def main() -> int:
         raise SystemExit("payload에 cuts가 비어 있습니다.")
 
     title = (payload.get("title") or "").strip()
-    voice = payload.get("voice") or "ko-KR-InJoonNeural"
-    rate = payload.get("rate") or "+12%"
+    voice = _voice_spec(payload.get("voice")) or DEFAULT_VOICE
+    voice_map = build_voice_map(payload, voice)
+    rate = _voice_spec(payload.get("rate")) or DEFAULT_RATE
     template = str(payload.get("template") or "default").strip().lower() or "default"
     community = template == "community"
     pitch = (payload.get("pitch") or ("+6Hz" if community else "+0Hz")).strip()
@@ -2886,7 +3266,9 @@ def main() -> int:
     pexels_key = os.environ.get("PEXELS_API_KEY", "").strip()
     use_bgm = (payload.get("bgm", True) is not False) and not args.no_bgm
     use_sfx = (payload.get("sfx", True) is not False) and not args.no_bgm
-    speed = max(0.5, min(2.0, float(payload.get("speed") or 1.0)))
+    speed = max(0.5, min(2.0, float(payload.get("speed", DEFAULT_SPEED) or DEFAULT_SPEED)))
+    body_reveal = payload.get("body_reveal", True) is not False
+    count_up = (payload.get("count_up", True) is not False) and HAS_DRAWTEXT
 
     # 캐릭터 시트(영어)가 있으면 모든 컷 비주얼 프롬프트 앞에 붙여 같은 인물로 고정
     char_sheet = re.sub(r"\s+", " ", str(payload.get("character_sheet") or "")).strip()
@@ -2920,8 +3302,9 @@ def main() -> int:
     work.mkdir(parents=True, exist_ok=True)
 
     log(f"폰트: {FONT_PATH}")
-    log(f"컷 {len(cuts_in)}개 · 보이스 {voice} · 속도 {rate} · "
-        f"템플릿 {template} · Pexels {'사용' if pexels_key else '없음'} · BGM {'ON' if use_bgm else 'OFF'}")
+    log(f"컷 {len(cuts_in)}개 · 보이스 {voice} · 속도 {rate} · 배속 {speed:g}x · "
+        f"템플릿 {template} · Pexels {'사용' if pexels_key else '없음'} · BGM {'ON' if use_bgm else 'OFF'}"
+        + (f" · 조회/추천 카운트업 {'ON' if count_up else 'OFF'}" if community else ""))
 
     # 자막 글씨 크기는 영상 전체에서 같아야 깔끔합니다(화면 자막 기준으로 계산)
     all_chunks: list[str] = []
@@ -2951,6 +3334,26 @@ def main() -> int:
             prompt, masked = mask_secret(prompt, char_secret, char_cover)
             if masked:
                 log(f"  CUT {i + 1}: 숨길 요소 가림 ({char_secret})")
+
+        # 화자·대사 블록 → 목소리 (지정 없으면 기본 보이스 그대로 = 하위 호환)
+        segs, spoken = cut_segments(cut, narration, voice_map, voice)
+        if not segs:
+            continue
+        narration = spoken or narration
+
+        # 반전 컷: zoom_punch: true (또는 reverse / character_reveal 컷) 이면
+        # 컷 앞 정적(pause_before_ms, 기본 0.5초) + 임팩트 줌 + 효과음
+        raw_punch = cut.get("zoom_punch")
+        if raw_punch is None:
+            raw_punch = cut.get("reverse")
+        if raw_punch is None:
+            raw_punch = bool(reveal_at and reveal_at == i + 1)
+        punch = bool(raw_punch) if raw_punch is not None and not isinstance(raw_punch, str) else truthy(raw_punch)
+        try:
+            pause_ms = int(cut.get("pause_before_ms"))
+        except Exception:  # noqa: BLE001
+            pause_ms = PAUSE_REVEAL_MS if punch else 0
+        cut_voice = segs[0].get("voice") or voice
         word_src = re.sub(r"[^가-힣A-Za-z0-9 ]", " ", subtitle).split(" ")
         visual, kind = fetch_visual(
             prompt, i, work, pexels_key,
@@ -2961,13 +3364,18 @@ def main() -> int:
         results.append(render_cut(
             index=i, total=len(cuts_in), visual=visual, visual_kind=kind,
             narration=narration, subtitle=subtitle, title=title,
-            voice=voice, rate=rate, work=work, sub_font=sub_font,
+            voice=cut_voice, rate=rate, work=work, sub_font=sub_font,
             template=template, community_meta=cm_info, cm_layout=cm_layout,
             pitch=pitch,
             effect=str(cut.get("effect") or "").strip().lower(),
             sfx=str(cut.get("sfx") or "").strip().lower(),
             speed=speed,
             character_state=state,
+            segments=segs,
+            pause_before_ms=pause_ms,
+            zoom_punch=punch,
+            body_reveal=body_reveal,
+            count_up=count_up,
         ))
 
     if not results:
@@ -2990,7 +3398,7 @@ def main() -> int:
     if audio_mode in ("none", "failed"):
         shutil.copyfile(raw, out_path)
 
-    speed = max(0.5, min(2.0, float(payload.get("speed") or 1.0)))
+    speed = max(0.5, min(2.0, float(payload.get("speed", DEFAULT_SPEED) or DEFAULT_SPEED)))
     if abs(speed - 1.0) > 0.01:
         sped = work / "sped.mp4"
         log(f"전체 영상 {speed:.2f}x 배속 적용 중…")
@@ -3023,6 +3431,7 @@ def main() -> int:
         "voice": voice,
         "rate": rate,
         "speed": speed,
+        "voices": {k: voice_map[k] for k in sorted({k for r in results for k in (r.get("speaker_keys") or [])}) if k in voice_map},
         "character_sheet": char_sheet,
         "character_secret": char_secret,
         "character_reveal": reveal_at,
@@ -3030,6 +3439,8 @@ def main() -> int:
         "duration": round(total_dur, 2),
         "audio": audio_mode,
         "voice_mode": "cut",
+        "body_reveal": bool(community and body_reveal),
+        "count_up": bool(community and count_up),
         "output": str(out_path),
         "thumbnail": str(thumb) if thumb.exists() else None,
         "cuts": [{k: v for k, v in c.items() if k != "file"} for c in results],

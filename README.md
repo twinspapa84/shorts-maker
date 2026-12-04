@@ -4,7 +4,8 @@
 
 - 화면(스튜디오)은 **GitHub Pages**에서 무료로 뜹니다.
 - 영상 렌더링은 **GitHub Actions 무료 러너**에서 `ffmpeg`로 돌아갑니다.
-- 목소리는 **edge-tts**(마이크로소프트 신경망 음성) 한국어 3종 중에서 고르고, 말 속도도 조절합니다. 무료입니다.
+- 목소리는 **edge-tts**(마이크로소프트 신경망 음성) 한국어 3종 중에서 고르고, 말 속도를 조절합니다. 무료입니다.
+- **대화형 다중 보이스** — 컷마다 · 대사 블록마다 화자(아빠 / 엄마 / 해설)를 지정하면 한 영상 안에서 남녀 목소리가 대화하듯 오갑니다(지정이 없으면 예전처럼 한 목소리).
 - 스킨은 **🎬 기본 쇼츠**(어두운 사진 + 노란 훅 배지 + 흰 자막)와 **🩵 커뮤니티 썰**(흰 바탕 + 하늘색 게시판 헤더 + 굵은 제목 + 형광펜 본문 + 둥근 이미지 프레임) 두 가지입니다.
 - 배경은 **Pexels**(무료 키, 선택) → **Pollinations.ai**(무료 AI 이미지 flux→turbo) → **Openverse 스톡 사진** → **Picsum** → **Wikimedia Commons** → **그라데이션 카드** 순서로 자동 대체되어 **절대 실패하지 않습니다**.
 - 배경음악과 컷 전환 효과음이 기본으로 깔립니다(직접 만든 로열티 프리 소리, `assets/audio/`).
@@ -58,11 +59,11 @@ GitHub 앱 권한으로는 `.github/workflows/`에 파일을 올릴 수 없어�
 
 > 스튜디오 상단 **▶ 예시 영상** 버튼을 누르면 이 도구로 만든 24초 결과물을 바로 볼 수 있습니다.
 
-1. **주제 한 줄** 입력 → 템플릿(**🎬 기본 쇼츠** / **🩵 커뮤니티 썰**) · 톤(유머 썰 / 정보 꿀팁 / 제품 리뷰 / **🛒 쇼핑·리뷰 후킹**) · 목소리(인준·현수·선히) · 말 속도(+0% / +12% / +20% / +30%) 선택 → **AI 대본 생성**
+1. **주제 한 줄** 입력 → 템플릿(**🎬 기본 쇼츠** / **🩵 커뮤니티 썰**) · 톤(유머 썰 / 정보 꿀팁 / 제품 리뷰 / **🛒 쇼핑·리뷰 후킹**) · 목소리(인준·현수·선히) · 말 속도(+0% / **+5% 기본** / +12% / +20% / +30%) · 영상 배속(1.0x / **1.1x 기본** / 1.15x / 1.25x / 1.35x) 선택 → **AI 대본 생성**
    - 대본이 나오면 **검수**가 한 번 돕니다: 화면 자막이 나레이션과 따로 놀거나 비어 있는 컷을 찾아 대사에 맞춰 고칩니다(무료 AI는 로컬에서 바로, Gemini 키를 넣으면 AI 감수까지 한 번 더).
    - 🩵 커뮤니티 썰을 고르면 **게시판명**(기본 `썰랄라`)을 적을 수 있고, 오른쪽 9:16 프리뷰도 커뮤니티 스킨으로 바뀝니다.
    - Gemini 키가 없으면 **직접 쓰기**로 진행할 수 있습니다.
-2. **대본 다듬기** — 컷마다 나레이션 / 화면 자막 / 비주얼 프롬프트 / **캐릭터 상태**를 수정합니다. 오른쪽 9:16 프리뷰로 바로 확인.
+2. **대본 다듬기** — 컷마다 나레이션 / 화면 자막 / 비주얼 프롬프트 / **캐릭터 상태** / **화자(아빠·엄마·해설)** / **반전 연출**을 수정합니다. 오른쪽 9:16 프리뷰로 바로 확인.
 3. **렌더링 시작** — GitHub Actions가 영상을 만들고, 끝나면 **Release에 MP4**가 올라옵니다.
    - 4단계 완성 화면에 영상 플레이어 · **📲 저장** · **🌐 사파리에서 열기** · **🔗 릴리즈 페이지** · **인스타/유튜브/틱톡 캡션**(1클릭 복사)이 자동으로 나옵니다.
    - 아이폰: **📲 저장**을 누르면 영상이 열립니다. 재생 화면 하단 **공유(□↑) → ‘비디오 저장’**을 누르면 사진첩에 들어갑니다.
@@ -73,15 +74,29 @@ GitHub 앱 권한으로는 `.github/workflows/`에 파일을 올릴 수 없어�
 외부(채팅·메모·다른 AI)에서 받은 **payload JSON**을 그대로 넣으면 템플릿(`template`)·게시판명(`board_name`)·제목·톤·목소리·속도·BGM·캐릭터 시트(`character_sheet`)·숨길 요소(`character_secret`·`character_reveal`)와 컷(나레이션·자막·캐릭터 상태·비주얼·상품 이미지·컷 효과·효과음)이 한 번에 채워집니다. 1단계·2단계 화면의 **📋 JSON 한 번에 채우기** 버튼 → **클립보드에서 바로 붙여넣기**(권한이 막히면 칸에 길게 눌러 붙여넣고 **적용하기**) → 바로 2단계 대본 화면으로 이동합니다.
 
 ```json
-{ "title": "제목", "tone": "쇼핑/리뷰 후킹", "voice": "ko-KR-InJoonNeural", "rate": "+12%", "bgm": true,
+{ "title": "제목", "tone": "쇼핑/리뷰 후킹", "voice": "ko-KR-InJoonNeural", "rate": "+5%", "speed": 1.1, "bgm": true,
   "cuts": [ { "narration": "**7천원대** 수세미 하나면 끝", "subtitle": "7천원대 수세미 하나면", "visual_query": "scouring pad", "image_url": "https://…jpg", "image_fit": "blur" } ] }
+```
+
+대화형으로 만들려면 컷에 `speaker` 를, 한 컷 안에서 주고받게 하려면 `dialog` 를 넣습니다(예시: `samples/payload_dialogue.json`).
+
+```json
+{ "title": "아내가 이긴 날", "voice": "ko-KR-InJoonNeural", "rate": "+5%", "speed": 1.1,
+  "cuts": [
+    { "speaker": "narrator", "narration": "주말에 마트 갔다가 웃긴 일이 있었어", "subtitle": "마트에서 웃긴 일", "visual_query": "korean couple in grocery store" },
+    { "dialog": [ { "speaker": "dad", "text": "이거 3천원이면 싸지 않아?" },
+                  { "speaker": "mom", "text": "옆에 2천원짜리 있는데?" } ],
+      "subtitle": "3천원이면 싸지 않아?", "visual_query": "korean couple checking price tag" },
+    { "speaker": "mom", "narration": "그 말 듣고 계산이 꼬였어", "subtitle": "계산이 꼬였어", "visual_query": "supermarket checkout" },
+    { "narration": "계산 끝나고 아내가 꺼낸 말이 반전이었어", "subtitle": "아내가 꺼낸 말", "visual_query": "korean woman holding receipt", "zoom_punch": true }
+  ] }
 ```
 
 커뮤니티 썰 스킨은 `"template": "community"` 와 `"board_name"` 을 더하면 됩니다(예시: `samples/payload_community.json`).
 
 ```json
 { "template": "community", "board_name": "썰랄라", "title": "직장인 웃긴 썰들", "kicker": "점심시간에 진짜 있었던 일",
-  "time": "11:15", "comments": 99, "voice": "ko-KR-SunHiNeural", "rate": "+12%", "bgm": true,
+  "time": "11:15", "comments": 99, "views": 3240, "likes": 61, "voice": "ko-KR-SunHiNeural", "rate": "+5%", "speed": 1.1, "bgm": true,
   "cuts": [ { "narration": "회식 끝나고 **계산할 때** 진짜 웃긴 일이 있었어", "visual_query": "korean office dinner table" } ] }
 ```
 
@@ -110,10 +125,12 @@ GitHub 앱 권한으로는 `.github/workflows/`에 파일을 올릴 수 없어�
 | 훅 제목 | 상단 **노란 둥근 배지 하나**에 1~2줄 중앙 정렬 (그림자 포함, 컷 내내 고정) |
 | 캐릭터 시트 | `character_sheet`(영어 권장)를 넣으면 모든 컷의 `visual_query` 앞에 붙어 같은 인물로 고정됩니다. 웹 스튜디오는 AI 대본 생성 때 자동으로 만들거나, 직접 입력·JSON 불러오기로도 넣을 수 있습니다 |
 | 컷별 캐릭터 상태 | `cuts[].character_state`(영어 3~8단어, 예: `wearing dark navy cap, grey hoodie`)를 대본 JSON과 이미지 프롬프트에 자동으로 합쳐, 컷마다 옷·모자·머리 상태가 흔들리지 않게 합니다. 반전 전에 숨길 요소는 `character_secret`(예: `bald head`) + `character_reveal`(반전 컷 번호)로 적으면 그 컷 전까지 프롬프트에서 자동으로 걷어냅니다 |
-| 🩵 커뮤니티 썰 스킨 | `"template": "community"` — 흰 배경, 상단 하늘색 게시판 헤더(돋보기·메뉴 아이콘), 굵은 검정 제목(자동 줄바꿈 1~3줄), `익명 · 시간 · 댓글수` 메타바 + 얇은 구분선, 가운데 큰 본문(`**단어**`는 노란 형광펜), 아래 둥근 모서리 프레임 안에서 이미지가 줌/패닝 |
+| 🩵 커뮤니티 썰 스킨 | `"template": "community"` — 흰 배경, 상단 하늘색 게시판 헤더(돋보기·메뉴 아이콘), 굵은 검정 제목(자동 줄바꿈 1~3줄), `익명 · 시간 · 댓글수 · 조회 · 추천` 메타바 + 얇은 구분선, 가운데 큰 본문(`**단어**`는 노란 형광펜), 아래 둥근 모서리 프레임 안에서 이미지가 줌/패닝. **본문은 TTS 타이밍에 맞춰 줄 단위로 하나씩 나타나고, 우상단 조회·추천 숫자는 영상 내내 미세하게 올라갑니다**(`"body_reveal": false` / `"count_up": false` 로 끌 수 있습니다) |
 | 목소리 | `ko-KR-InJoonNeural`(남·인준, 기본) · `ko-KR-HyunsuMultilingualNeural`(남·현수) · `ko-KR-SunHiNeural`(여·선히) — edge-tts 에 실제로 있는 한국어 목소리 3종 |
+| 🗣️ 대화형 다중 보이스 | 컷마다 `"speaker": "dad"` / `"mom"` / `"narrator"`(한글 `아빠`·`엄마`·`해설` 도 가능) 또는 `"voice": "ko-KR-…"` 로 목소리를 바꿔 같은 영상 안에서 대화하게 합니다. 한 컷에 주고받는 대사는 `"dialog": [{"speaker":"dad","text":"…"}, {"speaker":"mom","text":"…"}]` (문자열 `"아빠: …"` 도 됨) — 화자가 바뀌는 자리는 쉼을 조금 더 둡니다. `"voices": {"mom": "ko-KR-SunHiNeural"}` 로 화자별 목소리를 한 번에 바꿀 수 있고, **아무 표시가 없는 컷은 예전처럼 payload의 기본 `voice` 하나로 읽습니다(완전 하위 호환)** |
+| 🔁 반전 연출 | 반전 컷에 `"zoom_punch": true` 를 넣으면(또는 `character_reveal` 컷 자동) **컷 앞 0.5초 정적 → 임팩트 줌인 → 낮은 “쿵” 효과음**이 들어갑니다. 정적 길이는 `"pause_before_ms": 700` 처럼 조절합니다 |
 | 모션 | 컷마다 다른 Ken Burns 줌/팬 (정지 화면 없음) |
-| 컷 효과·효과음 | 컷마다 `effect`(급줌인 / 번쩍(플래시) / 흔들림)와 `sfx`(휩 / 팝)를 고를 수 있습니다. 효과는 사진·영상 레이어에만 걸리고 자막은 항상 선명한 하드컷으로 유지됩니다 |
+| 컷 효과·효과음 | 컷마다 `effect`(급줌인 / 펀치 줌 / 번쩍(플래시) / 흔들림)와 `sfx`(휩 / 팝 / 펀치)를 고를 수 있습니다. 효과는 사진·영상 레이어에만 걸리고 자막은 항상 선명한 하드컷으로 유지됩니다 |
 | 전환 | 암전 없는 하드컷 (첫 컷 0.15초 인트로만, 마지막 컷 끝에 **1.4초 여운** — 배속을 걸어도 실제 1.4초가 남도록 보정) |
 | 오디오 | 나레이션 0dB + BGM -20dB 루프 + 컷 전환 "스윽"(자동) + 컷별 지정 효과음 (전체 -14 LUFS) |
 | 안전 영역 | 릴스·쇼츠 UI를 피한 상·하단 마진 (자막 하단 1450px) |
@@ -135,8 +152,8 @@ payload 형식:
   "title": "월 30만원 부업, 3주 만에 바뀐 것",
   "template": "default",
   "voice": "ko-KR-InJoonNeural",
-  "rate": "+12%",
-  "speed": 1.15,
+  "rate": "+5%",
+  "speed": 1.1,
   "bgm": true,
   "character_sheet": "30s korean woman, bob hair, navy suit",
   "cuts": [
@@ -145,13 +162,20 @@ payload 형식:
 }
 ```
 
-- `"speed"`: 1.0~1.35 재생 배속(선택). 마지막 컷 여운은 배속을 걸어도 실제 1.4초가 남도록 자동 보정됩니다.
+- `"rate"`: 말하기 속도(edge-tts). 생략하면 **`+5%`** — 예전 `+12%`가 너무 빠르고 기계적이라 기본을 낮춰습니다.
+- `"speed"`: 0.5~2.0 재생 배속(선택). 생략하면 **`1.1`** 입니다. 마지막 컷 여운은 배속을 걸어도 실제 1.4초가 남도록 자동 보정됩니다.
+- `"voices"`: 화자별 목소리 덮어쓰기(선택). 예: `{"dad": "ko-KR-HyunsuMultilingualNeural", "mom": "ko-KR-SunHiNeural"}`.
+- 컷별 `"speaker"`: `"dad"`(남·기본 voice) / `"mom"`(여·선히) / `"narrator"`(남·기본 voice). 한글 별칭(`아빠`·`엄마`·`해설`)도 같은 값으로 묶입니다.
+- 컷별 `"voice"`: 특정 목소리 id 를 직접 지정(선택).
+- 컷별 `"dialog"`: `[{"speaker":"dad","text":"…"}, {"speaker":"mom","text":"…"}]` 또는 `["아빠: …", "엄마: …"]`. 넣으면 `narration` 대신 이 대사들을 화자별 목소리로 읽고, 화면 자막·`subtitle` 은 그대로 씁니다.
+- 컷별 `"zoom_punch"`: `true` 면 반전 연출(앞 0.5초 정적 → 임팩트 줌 → 펀치 효과음). `"pause_before_ms"` 로 정적 길이 조절(0~2000).
 - `"character_sheet"`: 영어 인물 설명(예: `30s korean woman, bob hair, navy suit`). 있으면 모든 컷 `visual_query` 앞에 붙어 같은 인물로 그려집니다.
-- 컷별 `"effect"`: `""`(기본) / `"zoom_in"`(컷 초반 강한 줌인) / `"flash"`(시작 0.18초 흰색 플래시) / `"shake"`(시작 0.25초 미세 흔들림).
-- 컷별 `"sfx"`: `""`(기본) / `"whoosh"` / `"pop"` — 그 컷이 시작하는 순간에 효과음이 깔립니다(자동 컷 전환 whoosh와 겹치면 자동 것은 생략).
+- 컷별 `"effect"`: `""`(기본) / `"zoom_in"`(컷 초반 강한 줌인) / `"punch"`(반전용 빠른 임팩트 줌) / `"flash"`(시작 0.18초 흰색 플래시) / `"shake"`(시작 0.25초 미세 흔들림).
+- 컷별 `"sfx"`: `""`(기본) / `"whoosh"` / `"pop"` / `"punch"` — 그 컷이 시작하는 순간에 효과음이 깔립니다(자동 컷 전환 whoosh와 겹치면 자동 것은 생략).
 
 - `"bgm": false` 를 넣으면 배경음악·효과음 없이 나레이션만 렌더합니다(`--no-bgm` 옵션과 같음).
-- `"template": "community"` 면 커뮤니티 썰 스킨으로 렌더합니다(기본값 `default`). `"board_name"`(기본 `썰랄라`), `"kicker"`(헤더 아래 한 줄), `"time"`·`"comments"`(없으면 자동)를 함께 쓸 수 있습니다.
+- `"template": "community"` 면 커뮤니티 썰 스킨으로 렌더합니다(기본값 `default`). `"board_name"`(기본 `썰랄라`), `"kicker"`(헤더 아래 한 줄), `"time"`·`"comments"`·`"views"`·`"likes"`(없으면 자동)를 함께 쓸 수 있습니다.
+  `"body_reveal"`(기본 `true`)은 본문을 TTS 타이밍에 맞춰 줄 단위로 보여 주고, `"count_up"`(기본 `true`)은 우상단 조회·추천 숫자를 조금씩 올립니다 — 둘 다 `false` 로 끌 수 있습니다.
 - 컷에 `"image_url": "https://…"` 을 넣으면 AI 이미지 대신 **그 상품 미디어**가 배경이 됩니다.
   사진(.jpg/.png/.webp) 은 물론 **움직이는 GIF · 짧은 영상(.mp4/.mov/.webm)** 도 됩니다(원본 소리는 지우고 컷 길이만큼 반복).
   `"image_fit": "blur"`(기본 — 어두운 블러 배경 위 가운데 둥근 카드) 또는 `"fill"`(9:16 화면 꽉 채움).
@@ -172,11 +196,13 @@ scripts/render_shorts.py            렌더러 (edge-tts + ffmpeg + Pillow)
 scripts/make_audio_assets.py        BGM·효과음 생성기 (assets/audio 를 다시 만들 때)
 assets/audio/bgm_lofi.wav           30초 로파이 루프 BGM (직접 생성)
 assets/audio/sfx_whoosh.wav         컷 전환 효과음
+assets/audio/sfx_punch.wav          반전 컷 진입 “쿵” 효과음 (직접 생성)
 workflow_templates/render-shorts.yml GitHub Actions 워크플로 (웹에서 복사)
 assets/fonts/NanumGothic-*.ttf      한국어 폰트 (OFL)
 samples/payload_sample.json         로컬 테스트용 예시(6컷 썰)
 samples/payload_shop.json           쇼핑/리뷰 예시(5컷 · 상품 사진 URL 포함)
 samples/payload_community.json      🩵 커뮤니티 썰 스킨 예시(4컷)
+samples/payload_dialogue.json       🗣️ 대화형 다중 보이스 + 반전 연출 예시(6컷)
 ```
 
 ---

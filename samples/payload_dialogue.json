@@ -1,0 +1,78 @@
+{
+  "template": "community",
+  "board_name": "썰랄라",
+  "title": "아내가 이긴 날",
+  "kicker": "주말에 진짜 있었던 일",
+  "time": "19:42",
+  "comments": 128,
+  "views": 3240,
+  "likes": 61,
+  "voice": "ko-KR-InJoonNeural",
+  "tone": "유머 썰",
+  "bgm": true,
+  "cuts": [
+    {
+      "narration": "주말에 아내랑 마트 갔다가 진짜 웃긴 일이 있었어",
+      "subtitle": "주말에 마트 갔다가 웃긴 일",
+      "visual_query": "korean couple shopping in grocery store aisle, warm light"
+    },
+    {
+      "dialog": [
+        {
+          "speaker": "dad",
+          "text": "이거 3천원이면 싸지 않아?"
+        },
+        {
+          "speaker": "mom",
+          "text": "옆에 보면 2천원짜리 있는데?"
+        }
+      ],
+      "subtitle": "**3천원**이면 싸지 않아?",
+      "visual_query": "korean man holding price tag in supermarket, confused face"
+    },
+    {
+      "speaker": "mom",
+      "narration": "그 말 듣고 계산대에서 계산이 완전 꼬였어",
+      "subtitle": "계산대에서 계산이 꼬였어",
+      "visual_query": "supermarket checkout counter with many items, cashier"
+    },
+    {
+      "dialog": [
+        {
+          "speaker": "dad",
+          "text": "잠깐만, 쿠폰이 어디 갔지?"
+        },
+        {
+          "speaker": "mom",
+          "text": "네 지갑 앞주머니에 있잖아"
+        },
+        {
+          "speaker": "narrator",
+          "text": "이건 이미 끝난 이야기였고"
+        }
+      ],
+      "subtitle": "쿠폰이 어디 갔지?",
+      "visual_query": "korean man searching wallet at checkout, line of people behind"
+    },
+    {
+      "narration": "근데 계산 다 하고 나서 아내가 꺼낸 말이 진짜 반전이었어",
+      "subtitle": "계산 끝나고 아내가 꺼낸 말",
+      "visual_query": "korean woman smiling proudly holding receipt in supermarket",
+      "zoom_punch": true
+    },
+    {
+      "dialog": [
+        {
+          "speaker": "mom",
+          "text": "그 2천원짜리 내가 아까 담아놨어"
+        },
+        {
+          "speaker": "dad",
+          "text": "아니 그걸 왜 이제 말해"
+        }
+      ],
+      "subtitle": "2천원짜리 아까 담아놨어",
+      "visual_query": "korean couple laughing in supermarket parking lot at dusk"
+    }
+  ]
+}

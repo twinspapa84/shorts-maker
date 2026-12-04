@@ -6,6 +6,7 @@
 - bgm_lofi.wav   : 30초 무한 루프용 로파이 앰비언트(코드 패드 + 소프트 비트 + 바이닐 노이즈)
 - sfx_whoosh.wav : 컷 전환용 짧은 "스윽"
 - sfx_pop.wav    : 컷 전환용 짧은 "톡"
+- sfx_punch.wav  : 반전 컷 진입용 낮은 "쿵" 임팩트
 
 모두 이 스크립트가 만든 자체 제작 소리라 라이선스 걱정이 없습니다.
     python scripts/make_audio_assets.py
@@ -219,6 +220,22 @@ def build_pop(seed: int = 13) -> np.ndarray:
     return (out / peak * 0.6).astype(np.float32)
 
 
+def build_punch(seed: int = 17) -> np.ndarray:
+    """반전 컷 진입용 짧은 임팩트 — 낮게 깔리는 쿵 + 고역 노이즈가 한 번 튀고 사라집니다."""
+    rng = np.random.default_rng(seed)
+    n = int(0.30 * SR)
+    t = np.arange(n, dtype=np.float32) / SR
+    f = 42 + 150 * np.exp(-t * 32)          # 170Hz → 42Hz로 떨어지는 몸통
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    body = np.sin(ph) * np.exp(-t * 11)
+    snap = rng.normal(0, 1, n).astype(np.float32)
+    snap = lowpass_fast(snap, 5200) * np.exp(-t * 65) * 0.55
+    attack = np.clip(t / 0.004, 0.0, 1.0).astype(np.float32)
+    out = ((body * 0.95 + snap) * attack).astype(np.float32)
+    peak = float(np.max(np.abs(out))) or 1.0
+    return (out / peak * 0.72).astype(np.float32)
+
+
 def write_wav(path: Path, data: np.ndarray, sr: int = SR) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     pcm = np.clip(data, -1.0, 1.0)
@@ -237,6 +254,7 @@ def main() -> int:
     write_wav(OUT / "bgm_lofi.wav", build_bgm())
     write_wav(OUT / "sfx_whoosh.wav", build_whoosh())
     write_wav(OUT / "sfx_pop.wav", build_pop())
+    write_wav(OUT / "sfx_punch.wav", build_punch())
     return 0
 
 

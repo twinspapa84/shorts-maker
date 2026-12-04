@@ -513,16 +513,18 @@
           <label class="f" for="rateSelect">말하기 속도</label>
           <select id="rateSelect">
             <option value="+0%">+0% · 천천히</option>
-            <option value="+12%">+12% · 기본</option>
-            <option value="+20%">+20% · 빠르게</option>
-            <option value="+30%">+30% · 아주 빠르게</option>
-            <option value="+40%">+40% · 초고속</option>
+            <option value="+5%">+5% · 기본(권장)</option>
+            <option value="+12%">+12% · 빠르게</option>
+            <option value="+20%">+20% · 아주 빠르게</option>
+            <option value="+30%">+30% · 초고속</option>
+            <option value="+40%">+40% · 최고속</option>
           </select>
         </div>
         <div style="flex:1 1 130px">
           <label class="f" for="speedSelect">영상 재생 배속</label>
           <select id="speedSelect">
-            <option value="1">1.0x · 기본</option>
+            <option value="1">1.0x · 원본</option>
+            <option value="1.1">1.1x · 기본(권장)</option>
             <option value="1.15">1.15x · 추천(쫀득)</option>
             <option value="1.25">1.25x · 빠르게</option>
             <option value="1.35">1.35x · 초고속</option>
@@ -769,7 +771,7 @@
       </div>
       <button class="btn primary block" type="button" id="jsonClip">📋 클립보드에서 바로 붙여넣기</button>
       <div class="hint" style="margin:-8px 0 0">안 되면(아이폰 홈화면 앱 등) 아래 칸을 <b>길게 눌러 붙여넣기</b> 한 뒤 <b>적용하기</b>를 누르세요.</div>
-      <textarea id="jsonText" placeholder='{&#10;  "template": "community",&#10;  "board_name": "썰랄라",&#10;  "title": "제목",&#10;  "tone": "쇼핑/리뷰 후킹",&#10;  "voice": "ko-KR-InJoonNeural",&#10;  "rate": "+12%",&#10;  "speed": 1.15,&#10;  "bgm": true,&#10;  "character_sheet": "30s korean woman, bob hair, navy suit",&#10;  "character_secret": "bald head",&#10;  "character_reveal": 5,&#10;  "cuts": [&#10;    { "narration": "...", "subtitle": "...", "character_state": "wearing navy cap", "visual_query": "...", "image_url": "https://...", "image_fit": "blur", "effect": "zoom_in", "sfx": "whoosh" }&#10;  ]&#10;}' spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+      <textarea id="jsonText" placeholder='{&#10;  "template": "community",&#10;  "board_name": "썰랄라",&#10;  "title": "제목",&#10;  "tone": "쇼핑/리뷰 후킹",&#10;  "voice": "ko-KR-InJoonNeural",&#10;  "rate": "+5%",&#10;  "speed": 1.1,&#10;  "bgm": true,&#10;  "character_sheet": "30s korean woman, bob hair, navy suit",&#10;  "character_secret": "bald head",&#10;  "character_reveal": 5,&#10;  "cuts": [&#10;    { "narration": "...", "subtitle": "...", "character_state": "wearing navy cap", "visual_query": "...", "image_url": "https://...", "image_fit": "blur", "effect": "zoom_in", "sfx": "whoosh" },&#10;    { "speaker": "mom", "narration": "...", "subtitle": "...", "visual_query": "..." },&#10;    { "dialog": [ {"speaker": "dad", "text": "..."}, {"speaker": "mom", "text": "..."} ], "subtitle": "...", "visual_query": "...", "zoom_punch": true, "pause_before_ms": 500 }&#10;  ]&#10;}' spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
       <div class="note warn hidden" id="jsonErr"></div>
       <button class="btn primary block" type="button" id="jsonApply">적용하기</button>
     </div>
@@ -822,15 +824,15 @@ const VOICES = [
   {id:'ko-KR-HyunsuMultilingualNeural', short:'남성 (현수)', label:'🧑 남성 · 현수 — 밝고 또렷한 톤'},
   {id:'ko-KR-SunHiNeural',              short:'여성 (선히)', label:'👩 여성 · 선히 — 부드럽고 밝은 톤'}
 ];
-const RATES = ['+0%', '+12%', '+20%', '+30%', '+40%'];
-const SPEEDS = [1, 1.15, 1.25, 1.35];
+const RATES = ['+0%', '+5%', '+12%', '+20%', '+30%', '+40%'];
+const SPEEDS = [1, 1.1, 1.15, 1.25, 1.35];
 const voiceShort = id => (VOICES.find(v=>v.id===id) || VOICES[0]).short;
 const DEFAULT_BOARD = '썰랄라';
 
 const S = {
   settings: { gemini:'', pat:'', pexels:'', repo: DEFAULT_REPO },
-  topic:'', tone:'유머 썰', voice:'ko-KR-InJoonNeural', rate:'+12%', speed:1, bgm:true,
-  template:'default', board:DEFAULT_BOARD, kicker:'', cmTime:'', cmComments:'',
+  topic:'', tone:'유머 썰', voice:'ko-KR-InJoonNeural', rate:'+5%', speed:1.1, bgm:true,
+  template:'default', board:DEFAULT_BOARD, kicker:'', cmTime:'', cmComments:'', cmViews:'', cmLikes:'',
   character:'', // 캐릭터 시트 — 모든 컷 이미지 프롬프트 앞에 붙어 같은 인물로 고정
   secret:'',    // 숨길 요소(영어) — 반전 컷 전까지 이미지 프롬프트에서 걷어냅니다 (예: bald head)
   reveal:0,     // 반전 컷 번호(1부터, 0=숨길 것 없음)
@@ -850,6 +852,13 @@ function load(){
     S.settings = Object.assign({gemini:'',pat:'',pexels:'',repo:DEFAULT_REPO}, o.settings||{});
     if(!Array.isArray(S.cuts)) S.cuts=[];
     if(!Array.isArray(S.history)) S.history=[];
+    /* 한 번만: 예전 기본값(+12% · 1.0x)이 그대로 남아 있으면 느린 새 기본(+5% · 1.1x)으로 옮깁니다 */
+    if(!S.settings.rateV3){
+      if(S.rate === '+12%') S.rate = '+5%';
+      if(Number(S.speed) === 1) S.speed = 1.1;
+      S.settings.rateV3 = true;
+      save();
+    }
   }catch(e){}
 }
 
@@ -1031,6 +1040,7 @@ function renderCuts(){
         <span style="font-size:12.5px;font-weight:800;color:#5b6274">CUT ${i+1}</span>
         <span class="dur">약 ${estimateDur(c.narration||c.subtitle||'').toFixed(1)}초${marks(c.narration||'').trim().length>34?' · <b style="color:#d83b3b">길어요</b>':''}</span>
         ${(S.reveal && Number(S.reveal)===i+1) ? '<span class="dur" style="color:#b54708;font-weight:800">반전 컷</span>' : ''}
+        ${(c.dialog && c.dialog.length) ? `<span class="dur" style="color:#1a6fb5;font-weight:800">대화 ${c.dialog.length}줄</span>` : ''}
         <button class="del" data-del="${i}">삭제</button>
       </div>
       <div class="cut-body">
@@ -1067,10 +1077,27 @@ function renderCuts(){
         </div>
         <div style="display:flex; gap:10px; flex-wrap:wrap">
           <div style="flex:1 1 150px">
+            <span class="mini">화자 (대화형 목소리)</span>
+            <select data-f="speaker" data-i="${i}">
+              <option value=""${!c.speaker?' selected':''}>기본(한 목소리)</option>
+              <option value="dad"${c.speaker==='dad'?' selected':''}>아빠 (남성)</option>
+              <option value="mom"${c.speaker==='mom'?' selected':''}>엄마 (여성)</option>
+              <option value="narrator"${c.speaker==='narrator'?' selected':''}>해설 (남성)</option>
+            </select>
+          </div>
+          <div style="flex:1 1 170px">
+            <span class="mini">반전 연출 (줌펀치 + 앞 무음)</span>
+            <select data-f="zoom_punch" data-i="${i}">
+              <option value=""${!c.zoom_punch?' selected':''}>없음</option>
+              <option value="1"${c.zoom_punch?' selected':''}>켜기 (0.5초 무음 → 펀치)</option>
+            </select>
+          </div>
+          <div style="flex:1 1 150px">
             <span class="mini">컷 효과 (비주얼만)</span>
             <select data-f="effect" data-i="${i}">
               <option value=""${!c.effect?' selected':''}>없음</option>
               <option value="zoom_in"${c.effect==='zoom_in'?' selected':''}>급줌인</option>
+              <option value="punch"${c.effect==='punch'?' selected':''}>펀치 줌(반전)</option>
               <option value="flash"${c.effect==='flash'?' selected':''}>번쩍(플래시)</option>
               <option value="shake"${c.effect==='shake'?' selected':''}>흔들림</option>
             </select>
@@ -1081,6 +1108,7 @@ function renderCuts(){
               <option value=""${!c.sfx?' selected':''}>없음</option>
               <option value="whoosh"${c.sfx==='whoosh'?' selected':''}>휙 (whoosh)</option>
               <option value="pop"${c.sfx==='pop'?' selected':''}>팝 (pop)</option>
+              <option value="punch"${c.sfx==='punch'?' selected':''}>펀치 (punch)</option>
             </select>
           </div>
         </div>
@@ -1092,6 +1120,7 @@ $('#cuts').addEventListener('input', e=>{
   const t = e.target; const i = +t.dataset.i;
   if(Number.isNaN(i) || !S.cuts[i]) return;
   S.cuts[i][t.dataset.f] = t.value;
+  if(t.dataset.f === 'narration') delete S.cuts[i].dialog;   // 대사 블록은 나레이션을 직접 고치면 해제
   if(t.dataset.f === 'subtitle' || t.dataset.f === 'narration'){ previewIdx = i; renderPreview(); }
   save();
 });
@@ -1131,9 +1160,9 @@ function applyVoiceUI(){
   const vs = $('#voiceSelect');
   if(vs) vs.value = VOICES.some(v=>v.id===S.voice) ? S.voice : VOICES[0].id;
   const rs = $('#rateSelect');
-  if(rs) rs.value = RATES.includes(S.rate) ? S.rate : '+12%';
+  if(rs) rs.value = RATES.includes(S.rate) ? S.rate : '+5%';
   const ss = $('#speedSelect');
-  if(ss) ss.value = String(SPEEDS.includes(Number(S.speed)) ? Number(S.speed) : 1);
+  if(ss) ss.value = String(SPEEDS.includes(Number(S.speed)) ? Number(S.speed) : 1.1);
 }
 function applyTemplateUI(){
   const cur = S.template === 'community' ? 'community' : 'default';
@@ -1832,6 +1861,16 @@ function jsonSubtitleFallback(narration){
   return head.length > 28 ? head.slice(0,28).trim() : head;
 }
 
+/* 화자 이름을 화면 select 값으로 — 아빠/엄마/해설 별칭을 대표값으로 모읍니다 */
+function jsonSpeakerValue(v){
+  const s = String(v ?? '').trim().toLowerCase();
+  if(!s) return '';
+  if(['dad','father','husband','male','아빠','아버지','남편'].includes(s)) return 'dad';
+  if(['mom','mother','wife','female','엄마','어머니','아내'].includes(s)) return 'mom';
+  if(['narrator','narration','해설','나레이션'].includes(s)) return 'narrator';
+  return '';
+}
+
 function jsonToState(text){
   const {meta, cuts: raw} = jsonParsePayload(text);
   let filled = 0;
@@ -1847,9 +1886,30 @@ function jsonToState(text){
       visual_query: String(c.visual_query ?? c.visual ?? '').trim(),
       image_url: String(c.image_url ?? c.image ?? '').trim(),
       image_fit: String(c.image_fit||'').toLowerCase().trim() === 'fill' ? 'fill' : 'blur',
-      effect: ['zoom_in','flash','shake'].includes(String(c.effect||'').toLowerCase().trim()) ? String(c.effect).toLowerCase().trim() : '',
-      sfx: ['whoosh','pop'].includes(String(c.sfx||'').toLowerCase().trim()) ? String(c.sfx).toLowerCase().trim() : ''
+      effect: ['zoom_in','flash','shake','punch'].includes(String(c.effect||'').toLowerCase().trim()) ? String(c.effect).toLowerCase().trim() : '',
+      sfx: ['whoosh','pop','punch'].includes(String(c.sfx||'').toLowerCase().trim()) ? String(c.sfx).toLowerCase().trim() : '',
+      speaker: jsonSpeakerValue(c.speaker ?? c.voice_role ?? ''),
+      voice: (typeof c.voice === 'string' && VOICES.some(v=>v.id===c.voice.trim())) ? c.voice.trim() : ''
     };
+    /* 대사 블록(여러 화자)은 그대로 들고 가고, 화면 자막·나레이션 미리보기용 문장을 만들어 둡니다 */
+    const dlg = Array.isArray(c.dialog) ? c.dialog : (Array.isArray(c.lines) ? c.lines : null);
+    if(dlg && dlg.length){
+      const segs = dlg.map(x=>{
+        if(x && typeof x === 'object') return {speaker: jsonSpeakerValue(x.speaker ?? ''), voice: (typeof x.voice==='string')?x.voice.trim():'', text: String(x.text ?? x.narration ?? '').trim()};
+        const s = String(x ?? '');
+        const m = s.match(/^([^:：]{1,12})[:：]\s*(.+)$/);
+        return m ? {speaker: jsonSpeakerValue(m[1]), voice:'', text: m[2].trim()} : {speaker:'', voice:'', text: s.trim()};
+      }).filter(x=>x.text);
+      if(segs.length){
+        cut.dialog = segs;
+        if(!cut.narration) cut.narration = segs.map(x=>x.text).join(' ');
+      }
+    }
+    if(c.zoom_punch === true || String(c.zoom_punch).toLowerCase()==='true' || c.reverse === true) cut.zoom_punch = true;
+    if(c.pause_before_ms !== undefined && c.pause_before_ms !== null && String(c.pause_before_ms).trim() !== ''){
+      const pm = Number(c.pause_before_ms);
+      if(Number.isFinite(pm) && pm >= 0) cut.pause_before_ms = Math.min(2000, Math.round(pm));
+    }
     if(cut.narration || cut.subtitle) filled++;
     return cut;
   });
@@ -1873,6 +1933,12 @@ function jsonToState(text){
   if(meta.comments !== undefined && meta.comments !== null && String(meta.comments).trim() !== ''){
     out.cmComments = String(meta.comments).trim();
   }
+  if(meta.views !== undefined && meta.views !== null && String(meta.views).trim() !== ''){
+    out.cmViews = String(meta.views).trim();
+  }
+  if(meta.likes !== undefined && meta.likes !== null && String(meta.likes).trim() !== ''){
+    out.cmLikes = String(meta.likes).trim();
+  }
   /* 목소리는 실제로 있는 ID 만 반영 (없는 ID는 기본 목소리로 되돌림) */
   if(typeof meta.voice === 'string' && meta.voice.trim()){
     const v = meta.voice.trim();
@@ -1880,8 +1946,8 @@ function jsonToState(text){
     else out.voiceUnknown = v;
   }
   /* 속도·BGM은 payload 기준으로 맞춤 (빠지면 기본값) — 이전 import 값이 남지 않게 */
-  out.rate = (typeof meta.rate === 'string' && meta.rate.trim()) ? meta.rate.trim() : '+12%';
-  out.speed = (typeof meta.speed === 'number' && SPEEDS.includes(meta.speed)) ? meta.speed : 1;
+  out.rate = (typeof meta.rate === 'string' && meta.rate.trim()) ? meta.rate.trim() : '+5%';
+  out.speed = (typeof meta.speed === 'number' && SPEEDS.includes(meta.speed)) ? meta.speed : 1.1;
   out.bgm = (typeof meta.bgm === 'boolean') ? meta.bgm : true;
   return out;
 }
@@ -1910,6 +1976,8 @@ function applyJsonPayload(text){
   if(next.kicker !== undefined) S.kicker = next.kicker;
   if(next.cmTime !== undefined) S.cmTime = next.cmTime;
   if(next.cmComments !== undefined) S.cmComments = next.cmComments;
+  if(next.cmViews !== undefined) S.cmViews = next.cmViews;
+  if(next.cmLikes !== undefined) S.cmLikes = next.cmLikes;
   if(next.voice) S.voice = next.voice;
   if(next.rate) S.rate = next.rate;
   if(next.speed !== undefined) S.speed = next.speed;
@@ -2077,8 +2145,8 @@ function payload(){
     title: S.title || '쇼츠',
     template: community ? 'community' : 'default',
     voice: S.voice,
-    rate: S.rate || '+12%',
-    speed: Number(S.speed) || 1,
+    rate: S.rate || '+5%',
+    speed: Number(S.speed) || 1.1,
     tone: S.tone,
     bgm: S.bgm !== false,
     cuts: S.cuts.filter(c=>c.narration.trim()||c.subtitle.trim()).map(c=>{
@@ -2089,10 +2157,18 @@ function payload(){
       };
       const st = statePrefix(c.character_state);
       if(st) cut.character_state = st;
+      if(c.speaker) cut.speaker = c.speaker;
+      if(c.voice) cut.voice = c.voice;
+      if(c.dialog && c.dialog.length) cut.dialog = c.dialog.map(d=>({speaker: d.speaker||'', text: d.text||''}));
       const url = (c.image_url||'').trim();
       if(url){ cut.image_url = url; cut.image_fit = c.image_fit || 'blur'; }
       if(c.effect) cut.effect = c.effect;
       if(c.sfx) cut.sfx = c.sfx;
+      if(c.zoom_punch === true || c.zoom_punch === '1' || c.zoom_punch === 'true') cut.zoom_punch = true;
+      if(c.pause_before_ms !== undefined && c.pause_before_ms !== null && String(c.pause_before_ms).trim() !== ''){
+        const pm = Number(c.pause_before_ms);
+        if(Number.isFinite(pm) && pm >= 0) cut.pause_before_ms = Math.min(2000, Math.round(pm));
+      }
       return cut;
     })
   };
@@ -2108,6 +2184,8 @@ function payload(){
     if((S.kicker||'').trim()) out.kicker = S.kicker.trim();
     if((S.cmTime||'').trim()) out.time = S.cmTime.trim();
     if(String(S.cmComments||'').trim()) out.comments = String(S.cmComments).trim();
+    if(String(S.cmViews||'').trim()) out.views = String(S.cmViews).trim();
+    if(String(S.cmLikes||'').trim()) out.likes = String(S.cmLikes).trim();
   }
   return out;
 }
@@ -2810,7 +2888,7 @@ function syncRenderSummary(){
   $('#sumCuts').textContent = `${n}컷 · 약 ${secs}초`;
   $('#sumTemplate').textContent = S.template === 'community'
     ? `🩵 커뮤니티 썰 · ${(S.board || DEFAULT_BOARD)}` : '🎬 기본 쇼츠';
-  $('#sumVoice').textContent = `${voiceShort(S.voice)} · ${S.rate || '+12%'} · ${spd}x · BGM ${S.bgm===false?'OFF':'ON'}`;
+  $('#sumVoice').textContent = `${voiceShort(S.voice)} · ${S.rate || '+5%'} · ${spd}x · BGM ${S.bgm===false?'OFF':'ON'}`;
   if(!$('#stepList').children.length){
     setRenderStages([
       {name:'렌더 요청', state:''},{name:'ffmpeg · 폰트 설치', state:''},
