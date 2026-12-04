@@ -2891,10 +2891,11 @@ def render_cut(
         if line_specs:      # 커뮤니티 줄 등장 — 짧게 페이드 인 하고 그대로 남습니다
             filt.append(f"[{src}]format=rgba,fade=t=in:st={s:.3f}:d=0.12:alpha=1[ln{k}]")
             src = f"ln{k}"
-        # 자막은 하드컷 — 이전 자막이 끝나는 순간 다음 자막이 바로 뜨고 겹치지 않습니다
+        # 커뮤니티 본문 줄 등장은 한 번 뜬 줄을 컷 끝까지 유지, 일반 자막은 하드컷
+        en = f"gte(t,{s:.3f})" if (community and body_reveal) else f"gte(t,{s:.3f})*lt(t,{e:.3f})"
         filt.append(
             f"[{prev}][{src}]overlay=0:{layout['body_y'] if community else STRIP_Y}:"
-            f"enable='gte(t,{s:.3f})*lt(t,{e:.3f})':format=auto[v{n}]"
+            f"enable='{en}':format=auto[v{n}]"
         )
         prev = f"v{n}"
         n += 1
