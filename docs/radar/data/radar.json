@@ -1,6 +1,6 @@
 {
- "generated_at": "2026-12-04T14:50:39+09:00",
- "generated_label": "2026-12-04 14:50 KST",
+ "generated_at": "2026-12-04T14:53:25+09:00",
+ "generated_label": "2026-12-04 14:53 KST",
  "count": 30,
  "categories": {
   "부부·가족": 19,
@@ -81,7 +81,7 @@
   {
    "name": "구글 뉴스 사연",
    "ok": true,
-   "collected": 5
+   "collected": 4
   },
   {
    "name": "구글 트렌드",
@@ -244,15 +244,15 @@
    "source": "보배드림 베스트",
    "url": "https://www.bobaedream.co.kr/view?code=best&No=1052331&vdate=",
    "summary": "원문에서 사연 확인 후 6컷으로 풀어보세요.",
-   "why": "남편·남편이 키워드 · 댓글 22",
+   "why": "남편·남편이 키워드 · 댓글 23",
    "category": "부부·가족",
    "tags": [
     "남편 잔소리"
    ],
-   "comments": 22,
+   "comments": 23,
    "views": 0,
    "published": "",
-   "score": 47.1
+   "score": 47.3
   },
   {
    "id": "a2a74016e6",
@@ -441,14 +441,14 @@
    "source": "보배드림 유머·이슈",
    "url": "https://www.bobaedream.co.kr/view?code=humor&No=227800&bm=1",
    "summary": "원문에서 사연 확인 후 6컷으로 풀어보세요.",
-   "why": "딸·와이프 키워드 · 댓글 10 · 조회 1,833",
+   "why": "딸·와이프 키워드 · 댓글 10 · 조회 1,894",
    "category": "부부·가족",
    "tags": [
     "아내와의 기싸움",
     "육아 현실"
    ],
    "comments": 10,
-   "views": 1833,
+   "views": 1894,
    "published": "",
    "score": 37.7
   },
@@ -469,18 +469,18 @@
    "score": 35.8
   },
   {
-   "id": "270d573254",
+   "id": "67635b3fd5",
    "title": "제 직장에도 서울대 학부 출신이라고 거짓말 하던 직원이.",
    "source": "클리앙 모두의공원",
-   "url": "https://www.clien.net/service/board/park/19302284?od=T31&amp;po=3&amp;category=0&amp;groupCd=",
+   "url": "https://www.clien.net/service/board/park/19302284?od=T31&po=3&category=0&groupCd=",
    "summary": "지금은 그만뒀는데 서울대 박사 경력으로 채용된 사람인데 학부 석사는 아닌거로 알고 있는데 다른데서 본인 소개할때 학부 석사도 서울대에서 나왔다고 소개를 하더라구요. 그래서 저희가 모른척하고 학사 석사도 서울대 나온거 맞냐고 물어보니 맞다고... 하... 진짜 이상한 사람이구나 했는데 몇년 있다가 퇴사해서",
-   "why": "직원·직장 키워드 · 댓글 22 · 조회 4,570",
+   "why": "직원·직장 키워드 · 댓글 22 · 조회 4,581",
    "category": "직장·사회",
    "tags": [
     "직장 생존기"
    ],
    "comments": 22,
-   "views": 4570,
+   "views": 4581,
    "published": "",
    "score": 35.7
   },
