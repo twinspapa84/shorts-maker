@@ -2667,7 +2667,7 @@ def speaker_at_time(t: float, bounds: list[dict], segs: list[dict]) -> str:
     return ""
 
 
-def dialog_windows(bounds: list[dict], n: int, dur: float, *, lead: float = 0.0) -> list[tuple[float, float]]:
+def dialog_windows(bounds: list[dict], n: int, dur: float) -> list[tuple[float, float]]:
     """대화 컷의 대사별 표시 구간 — 각 대사가 **들리는 순간** 자막이 교체됩니다.
 
     · 시작 = 그 대사 첫 낱말의 WordBoundary 시각(조금 앞당김) · 끝 = 다음 대사 시작
@@ -3015,7 +3015,7 @@ def render_cut(
     subtitle_speaker = ""
     if dialog_mode:
         # 대사별 표시 구간 = 그 대사의 첫 WordBoundary 시각 ~ 다음 대사 시작 (첫 대사는 0.0s 부터)
-        times = dialog_windows(bounds, len(segs), dur, lead=pause)
+        times = dialog_windows(bounds, len(segs), dur)
         group_colors = [speaker_sub_color(str(s.get("speaker_key") or ""), community=community)
                         for s in segs]
         subtitle_speaker = speaker_at_time(0.0, bounds, segs)
