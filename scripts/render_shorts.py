@@ -489,9 +489,11 @@ def cut_segments(cut: dict, narration: str, voice_map: dict, default_voice: str,
     if isinstance(raw, list) and raw:
         for item in raw:
             speaker, voice, text = "", "", ""
+            disp = ""
             item_style: dict = {}
             if isinstance(item, dict):
                 text = str(item.get("text") or item.get("narration") or item.get("subtitle") or "").strip()
+                disp = str(item.get("subtitle") or "").strip()   # 화면에는 이 문장(대사별 자막)
                 speaker = item.get("speaker", "") or ""
                 voice = item.get("voice", "") or ""
                 for field in ("pitch", "volume", "rate"):
@@ -512,7 +514,8 @@ def cut_segments(cut: dict, narration: str, voice_map: dict, default_voice: str,
             if st_voice and not _voice_spec(voice) and key not in explicit_voices:
                 v = st_voice
             segs.append({"text": text, "voice": v, "speaker": spk, "speaker_key": key,
-                         "pitch": st_pitch, "volume": st_volume, "rate": st_rate})
+                         "pitch": st_pitch, "volume": st_volume, "rate": st_rate,
+                         "display": disp or text})
 
     if not segs:
         text = (narration or "").strip()
@@ -525,7 +528,7 @@ def cut_segments(cut: dict, narration: str, voice_map: dict, default_voice: str,
             if st_voice and not _voice_spec(str(cut.get("voice") or "")) and key not in explicit_voices:
                 v = st_voice
             segs = [{"text": text, "voice": v, "speaker": spk, "speaker_key": key,
-                     "pitch": st_pitch, "volume": st_volume, "rate": st_rate}]
+                     "pitch": st_pitch, "volume": st_volume, "rate": st_rate, "display": text}]
 
     spoken = " ".join(re.sub(r"\s+", " ", s["text"]).strip() for s in segs if s.get("text"))
     return segs, spoken
@@ -544,11 +547,12 @@ def synthesize_segments(segments: list[dict], rate: str, out_mp3: Path,
     반환: (WordBoundary 목록, 무음 정리 후 길이, 합친 WAV 경로) — 시각은 lead_pause 만큼 밀려 있습니다.
     """
     jobs: list[tuple[str, dict]] = []
-    for seg in segments:
+    for si, seg in enumerate(segments):
         text = re.sub(r"\s+", " ", str(seg.get("text") or "")).strip()
         if not text:
             continue
         job = {
+            "seg": si,
             "voice": str(seg.get("voice") or DEFAULT_VOICE),
             "speaker": str(seg.get("speaker") or ""),
             "speaker_key": str(seg.get("speaker_key") or ""),
@@ -595,6 +599,7 @@ def synthesize_segments(segments: list[dict], rate: str, out_mp3: Path,
                     "voice": voice,
                     "speaker": spk,
                     "speaker_key": job["speaker_key"],
+                    "seg": int(job.get("seg", 0)),
                 })
             samples, sr = _read_wav_mono(clean)
             merged.extend(samples)
@@ -617,7 +622,7 @@ def synthesize_segments(segments: list[dict], rate: str, out_mp3: Path,
                     "duration": float(b.get("duration", 0.0) or 0.0),
                     "text": str(b.get("text") or ""),
                     "voice": voice, "speaker": jobs[0][1]["speaker"],
-                    "speaker_key": jobs[0][1]["speaker_key"]} for b in sb]
+                    "speaker_key": jobs[0][1]["speaker_key"], "seg": 0} for b in sb]
         return shifted, dur, clean
 
     audio_path = out_mp3.with_name(f"{out_mp3.stem}.wav")
@@ -1295,6 +1300,21 @@ def fetch_visual(query: str, index: int, work: Path, pexels_key: str = "",
 
     # 사용자가 붙여넣은 실제 상품 사진/GIF/영상이 있으면 무조건 최우선
     if image_url:
+        src_file = Path(image_url)
+        if src_file.is_file():          # 로컬 파일 경로도 그대로 씁니다(서버 없이 렌더)
+            try:
+                data = src_file.read_bytes()
+            except Exception:  # noqa: BLE001
+                data = b""
+            if data:
+                mkind = sniff_media(data, "")
+                if mkind in ("gif", "video"):
+                    path = save_clip(data, dest, image_url)
+                    if path:
+                        return done(path, "clip-fill" if image_fit == "fill" else "clip-blur")
+                got = still_visual(data, dest, image_fit)
+                if got:
+                    return done(*got)
         got_media = download_media(image_url)
         if got_media:
             data, ctype = got_media
@@ -1548,23 +1568,54 @@ def split_two_lines(draw, text: str, font, max_w: float) -> list[str] | None:
     return [best[1], best[2]] if best else None
 
 
+def title_paragraphs(title: str) -> tuple[list[str], bool]:
+    """제목을 줄 단위로 나눕니다. payload 의 `\\n` 은 **의도한 줄바꿈**으로 그대로 살립니다.
+
+    반환: (문단 목록, 명시적 줄바꿈이 있었는지)
+    · "A\\nB"  → (["A", "B"], True)  — 따옴표 뒤에서 정확히 끊깁니다
+    · "A B C" → (["A B C"], False) — 폭에 맞춰 자동 줄바꿈
+    """
+    raw = str(title or "").replace("\\r\\n", "\n").replace("\\N", "\n").replace("\\n", "\n")
+    parts = [" ".join(p.split()) for p in raw.split("\n")]
+    parts = [p for p in parts if p]
+    if not parts:
+        return [], False
+    return parts, len(parts) > 1
+
+
+def title_lines(probe, title: str, font, max_w: float, *, balance: bool = False) -> tuple[list[str], bool]:
+    """제목을 폰트·폭에 맞춰 줄 목록으로. 명시적 `\\n` 이 있으면 그 자리에서 반드시 끊습니다."""
+    paras, explicit = title_paragraphs(title)
+    lines: list[str] = []
+    for p in paras:
+        wrapped = wrap_text(probe, p, font, max_w)
+        lines += (balance_lines(probe, wrapped, font) if balance else wrapped)
+    return lines, explicit
+
+
 def draw_hook(img, title: str) -> None:
     """상단 훅 타이틀 — 하나의 노란 둥근 배지 안에 1~2줄 중앙 정렬 + 부드러운 그림자."""
     from PIL import Image, ImageDraw, ImageFilter
 
-    title = " ".join(str(title or "").split())
+    paras, explicit = title_paragraphs(title)
+    title = " ".join(paras)
     if not title:
         return
 
     probe = ImageDraw.Draw(Image.new("RGB", (8, 8)))
     inner_w = 860
-    short = len(title) <= 14
+    short = len(title) <= 14 and not explicit
     hook_bottom = CARD_BOTTOM - CARD_MAX_H - 16        # 카드와 붙지 않게
     font = None
     lines: list[str] = []
     for size in (66, 62, 58, 54, 50, 46, 42, 38):
         f = load_font(size)
-        if short:
+        if explicit:
+            # 제목에 직접 넣은 줄바꿈(`\\n`)은 그 자리에서 그대로 — 각 문단만 폭에 맞춰 감쌉니다
+            cand = title_lines(probe, title, f, inner_w)[0]
+            if len(cand) > 3:
+                continue
+        elif short:
             # 짧은 제목은 무조건 한 줄 — 글씨를 줄여서라도 통짜로
             if text_width(probe, title, f) > inner_w:
                 continue
@@ -1579,7 +1630,7 @@ def draw_hook(img, title: str) -> None:
             break
     if font is None:                                     # 아주 긴 제목의 마지막 안전망
         font = load_font(36)
-        lines = (wrap_text(probe, title, font, inner_w) or [title])[:2]
+        lines = (title_lines(probe, title, font, inner_w)[0] or [title])[:3]
 
     line_h = int(round(font.size * 1.30))
     pad_x = max(38, int(font.size * 0.68))
@@ -2309,18 +2360,19 @@ def community_layout(title: str, info: dict) -> dict:
     from PIL import Image, ImageDraw
 
     probe = ImageDraw.Draw(Image.new("RGB", (8, 8)))
-    clean = " ".join(str(title or "").split())
+    clean = " ".join(title_paragraphs(title)[0]) or " ".join(str(title or "").split())
     top = CM_TITLE_TOP + (58 if info.get("kicker") else 0)
     title_font, lines = None, []
     for size in CM_TITLE_SIZES:
         f = load_font(size)
-        cand = balance_lines(probe, wrap_text(probe, clean, f, CM_TITLE_W), f)
+        # `\\n` 이 있으면 그 자리에서 끊고, 각 문단만 폭에 맞춰 감쌉니다
+        cand = title_lines(probe, title, f, CM_TITLE_W, balance=True)[0]
         if len(cand) <= 3 and top + int(size * 1.26) * len(cand) <= CM_TITLE_BOTTOM:
             title_font, lines = f, cand
             break
     if not lines:
         title_font = load_font(CM_TITLE_SIZES[-1])
-        lines = (balance_lines(probe, wrap_text(probe, clean, title_font, CM_TITLE_W), title_font)
+        lines = (title_lines(probe, title, title_font, CM_TITLE_W, balance=True)[0]
                  or [clean])[:3]
     line_h = int(title_font.size * 1.26)
     title_h = line_h * len(lines)
@@ -2615,8 +2667,45 @@ def speaker_at_time(t: float, bounds: list[dict], segs: list[dict]) -> str:
     return ""
 
 
+def dialog_windows(bounds: list[dict], n: int, dur: float, *, lead: float = 0.0) -> list[tuple[float, float]]:
+    """대화 컷의 대사별 표시 구간 — 각 대사가 **들리는 순간** 자막이 교체됩니다.
+
+    · 시작 = 그 대사 첫 낱말의 WordBoundary 시각(조금 앞당김) · 끝 = 다음 대사 시작
+    · 첫 대사는 컷 시작(0.0s)부터 바로 — 앞 무음(반전 컷 0.5초 등)이 있어도 빈 화면이 없습니다
+    · 마지막 대사는 컷이 끝날 때까지 남습니다
+    """
+    n = max(0, int(n))
+    if not n:
+        return []
+    starts: list[float | None] = [None] * n
+    for b in bounds or []:
+        try:
+            k = int(b.get("seg", 0) or 0)
+        except Exception:  # noqa: BLE001
+            k = 0
+        if not (0 <= k < n):
+            continue
+        off = float(b.get("offset", 0.0) or 0.0)
+        if starts[k] is None or off < starts[k]:
+            starts[k] = off
+    prev = 0.0
+    for k in range(n):
+        if starts[k] is None:                 # WordBoundary 가 없는 대사 → 앞 대사 시각에 붙입니다
+            starts[k] = prev
+        else:
+            starts[k] = max(0.0, float(starts[k]) - 0.06)
+        prev = float(starts[k])
+    starts[0] = 0.0                           # 첫 대사는 컷 시작과 동시에
+    out: list[tuple[float, float]] = []
+    for k in range(n):
+        s = float(starts[k])
+        e = float(starts[k + 1]) if k + 1 < n else float(max(dur, s + 0.3))
+        out.append((round(s, 3), round(max(e, s), 3)))
+    return out
+
+
 ENDING_H = 260
-ENDING_H_COMMUNITY = 108
+ENDING_H_COMMUNITY = 124        # 프레임 아래 여백(1920-1792) 안에서 본문 크기 글씨가 들어가는 높이
 
 
 def make_ending_strip(text: str, font, dest: Path, *, community: bool = False) -> Path:
@@ -2635,7 +2724,9 @@ def make_ending_strip(text: str, font, dest: Path, *, community: bool = False) -
     probe = ImageDraw.Draw(Image.new("RGB", (8, 8)))
     use_font = font
     if community:
-        use_font = load_font(min(use_font.size, 68))
+        # 본문 자막 줄과 같은 크기 — 스트립 높이에 들어가는 선에서만 조금 줄입니다
+        fit_size = int((height - 16) / 1.24)
+        use_font = load_font(max(48, min(use_font.size, fit_size)))
     lines = wrap_text(probe, plain, use_font, max_w)
     if len(lines) > 2 or any(text_width(probe, ln, use_font) > max_w for ln in lines):
         use_font = load_font(max(44, min(76, int(use_font.size * 0.78))))
@@ -2850,6 +2941,7 @@ def render_cut(
     body_reveal: bool = True,
     count_up: bool = True,
     ending: str = "",
+    dialog_display: list[str] | None = None,
 ) -> dict:
     idx = index
     is_last = idx == total - 1
@@ -2906,33 +2998,48 @@ def render_cut(
         log(f"  ⚠ 컷 {idx + 1} 길이 {shown_sec:.1f}초 — {CUT_LONG_SECONDS:g}초를 넘었습니다"
             f" (배속 {speed:g}x 적용 후 · 원본 {dur:.1f}초). 대사를 줄이거나 speed를 올려 주세요")
 
-    # ── 화면 자막: subtitle을 호흡 단위(최대 14자)로 나누고 WordBoundary로 말 시각에 맞춤 ──
-    disp_groups = split_chunks_tokens(disp_tokens, max_len=chunk_max) or [disp_tokens]
+    # ── 화면 자막: 대화 컷이면 대사마다 차례로, 아니면 subtitle을 호흡 단위(최대 14자)로 나누고 WordBoundary로 맞춤 ──
+    dialog_texts = [str(t).strip() for t in (dialog_display or [])]
+    dialog_mode = bool(dialog_texts) and len(dialog_texts) == len(segs)
+    if dialog_mode:
+        # 대사 하나가 자막 한 장 — 컷 안에서 앞 대사 자막을 지우고 다음 대사 자막으로 교체합니다
+        disp_groups = [parse_tokens(t) or [(strip_marks(t) or " ", [False])] for t in dialog_texts]
+    else:
+        disp_groups = split_chunks_tokens(disp_tokens, max_len=chunk_max) or [disp_tokens]
     font = sub_font or (pick_community_font([tokens_plain(g) for g in disp_groups]) if community
                         else pick_sub_font([tokens_plain(g) for g in disp_groups]))
 
-    # ── 커뮤니티 본문은 줄 단위로 하나씩 나타나게 (TTS 시각에 맞춰) ──
     line_specs = None
-    if community and body_reveal:
-        line_specs = community_line_specs(disp_tokens, font, layout["body_h"])
-    parts_for_times = ([s["line"] for s in line_specs] if line_specs
-                       else [tokens_plain(g) for g in disp_groups])
-    times = subtitle_times(parts_for_times, tts_text, bounds, voice_dur, dur, lead=pause)
-    if line_specs and len(times) != len(line_specs):      # 빈 줄로 어긋나면 안전하게 예전 방식으로
-        line_specs = None
-        times = subtitle_times([tokens_plain(g) for g in disp_groups],
-                               tts_text, bounds, voice_dur, dur, lead=pause)
-
-    # ── 화자별 자막 색: 한 컷에 화자가 둘 이상이면 지금 말하는 화자 색으로 (아빠 기본 · 엄마 분홍 · 아이 하늘색) ──
-    multi_speaker = len([k for k in speaker_keys if k]) >= 2
-    group_colors: list[tuple[int, int, int] | None] = [None] * len(times)
+    times: list[tuple[float, float]] = []
+    group_colors: list[tuple[int, int, int] | None] = [None] * len(disp_groups)
     subtitle_speaker = ""
-    if multi_speaker:
-        for k in range(len(times)):
-            part = parts_for_times[k] if k < len(parts_for_times) else ""
-            group_colors[k] = speaker_sub_color(
-                speaker_for_part(part, times[k][0], bounds, segs), community=community)
-        subtitle_speaker = speaker_of_text(subtitle, segs) or speaker_at_time(0.0, bounds, segs)
+    if dialog_mode:
+        # 대사별 표시 구간 = 그 대사의 첫 WordBoundary 시각 ~ 다음 대사 시작 (첫 대사는 0.0s 부터)
+        times = dialog_windows(bounds, len(segs), dur, lead=pause)
+        group_colors = [speaker_sub_color(str(s.get("speaker_key") or ""), community=community)
+                        for s in segs]
+        subtitle_speaker = speaker_at_time(0.0, bounds, segs)
+    else:
+        # ── 커뮤니티 본문은 줄 단위로 하나씩 나타나게 (TTS 시각에 맞춰) ──
+        if community and body_reveal:
+            line_specs = community_line_specs(disp_tokens, font, layout["body_h"])
+        parts_for_times = ([s["line"] for s in line_specs] if line_specs
+                           else [tokens_plain(g) for g in disp_groups])
+        times = subtitle_times(parts_for_times, tts_text, bounds, voice_dur, dur, lead=pause)
+        if line_specs and len(times) != len(line_specs):      # 빈 줄로 어긋나면 안전하게 예전 방식으로
+            line_specs = None
+            times = subtitle_times([tokens_plain(g) for g in disp_groups],
+                                   tts_text, bounds, voice_dur, dur, lead=pause)
+
+        # ── 화자별 자막 색: 한 컷에 화자가 둘 이상이면 지금 말하는 화자 색으로 (아빠 기본 · 엄마 분홍 · 아이 하늘색) ──
+        multi_speaker = len([k for k in speaker_keys if k]) >= 2
+        group_colors = [None] * len(times)
+        if multi_speaker:
+            for k in range(len(times)):
+                part = parts_for_times[k] if k < len(parts_for_times) else ""
+                group_colors[k] = speaker_sub_color(
+                    speaker_for_part(part, times[k][0], bounds, segs), community=community)
+            subtitle_speaker = speaker_of_text(subtitle, segs) or speaker_at_time(0.0, bounds, segs)
 
 
     is_clip = visual_kind.startswith("clip") and not community
@@ -3123,8 +3230,9 @@ def render_cut(
         if line_specs:      # 커뮤니티 줄 등장 — 짧게 페이드 인 하고 그대로 남습니다
             filt.append(f"[{src}]format=rgba,fade=t=in:st={s:.3f}:d=0.12:alpha=1[ln{k}]")
             src = f"ln{k}"
-        # 커뮤니티 본문 줄 등장은 한 번 뜬 줄을 컷 끝까지 유지, 일반 자막은 하드컷
-        en = f"gte(t,{s:.3f})" if (community and body_reveal) else f"gte(t,{s:.3f})*lt(t,{e:.3f})"
+        # 커뮤니티 본문 줄 등장은 한 번 뜬 줄을 컷 끝까지 유지, 일반 자막·대사별 자막은 하드컷(교체)
+        en = (f"gte(t,{s:.3f})" if (community and body_reveal and not dialog_mode)
+              else f"gte(t,{s:.3f})*lt(t,{e:.3f})")
         filt.append(
             f"[{prev}][{src}]overlay=0:{layout['body_y'] if community else STRIP_Y}:"
             f"enable='{en}':format=auto[v{n}]"
@@ -3133,7 +3241,7 @@ def render_cut(
         n += 1
 
     if ending_idx is not None:
-        ey = (CM_FRAME_Y + CM_FRAME_H + 10) if community else (STRIP_Y - ENDING_H)
+        ey = (CM_FRAME_Y + CM_FRAME_H + 2) if community else (STRIP_Y - ENDING_H)
         filt.append(
             f"[{prev}][{ending_idx}:v]overlay=0:{ey}:"
             f"enable='gte(t,{ending_start:.3f})':format=auto[v{n}]"
@@ -3189,6 +3297,11 @@ def render_cut(
         "sfx": (sfx or "").strip().lower(),
         "subtitle_times": [[s, e] for s, e in times],
         "subtitle_speaker": subtitle_speaker,
+        "dialog_mode": dialog_mode,
+        "dialog_timeline": ([{"speaker": str(s.get("speaker_key") or ""),
+                              "text": dialog_texts[k],
+                              "start": times[k][0], "end": times[k][1]} for k, s in enumerate(segs)]
+                            if dialog_mode else []),
         "ending": ending_text,
         "duration": dur,
         "voice_seconds": round(voice_dur, 2),
@@ -3420,6 +3533,10 @@ def qc_check(cuts: list[dict], *, gap_max: float = 0.1, min_tail: float = 1.0,
 
         nar = str(c.get("narration") or "")
         sub = str(c.get("subtitle") or "")
+        dialog_mode = bool(c.get("dialog_mode"))
+        dlg_subs = [str(x) for x in (c.get("subtitle_chunks") or []) if str(x).strip()]
+        if dialog_mode and dlg_subs:          # 대사별 자막은 컷 subtitle 대신 대사 자막으로 검사합니다
+            sub = " ".join(dlg_subs)
         if not nar.strip():
             warns.append(f"CUT {n}: narration 이 비어 있습니다")
         if not sub.strip():
@@ -3434,6 +3551,14 @@ def qc_check(cuts: list[dict], *, gap_max: float = 0.1, min_tail: float = 1.0,
                 cov, best_line = line_cov, str(line)
         if best_line:
             missing = [w for w in content_words(best_line) if not _word_in(w, strip_marks(sub))]
+        if dialog_mode:
+            # 대사 자막은 대사마다 따로 — 가장 안 맞는 대사 한 쌍을 기준으로 봅니다
+            pairs = list(zip([str(t) for t in (c.get("dialog_texts") or [])], dlg_subs))
+            if pairs:
+                cov, worst_spoken, worst_sub = min(
+                    ((keyword_coverage(t, s), t, s) for t, s in pairs), key=lambda x: x[0])
+                missing = [w for w in content_words(worst_spoken)
+                           if not _word_in(w, strip_marks(worst_sub))]
         per_cut.append({"cut": n, "keyword_coverage": round(cov, 2),
                         "missing_keywords": missing[:4]})
         if nar.strip() and sub.strip() and cov < cover_min:
@@ -3556,13 +3681,32 @@ def main() -> int:
     # 자막 글씨 크기는 영상 전체에서 같아야 깔끔합니다(화면 자막 기준으로 계산)
     all_chunks: list[str] = []
     for cut in cuts_in:
+        has_dialog = bool(cut.get("dialog") is not None or cut.get("lines") is not None)
         nar = (cut.get("narration") or cut.get("subtitle") or "").strip()
-        disp = (cut.get("subtitle") or cut.get("narration") or "").strip()
-        if not parse_tokens(nar):
+        if not parse_tokens(nar) and not has_dialog:
             continue
+        # 대화 컷은 화면에 실제로 뜨는 대사 자막(항목 subtitle 우선)으로 글씨 크기를 정합니다
+        disp_texts: list[str] = []
+        raw_dlg = cut.get("dialog") if cut.get("dialog") is not None else cut.get("lines")
+        if isinstance(raw_dlg, dict):
+            raw_dlg = [raw_dlg]
+        if isinstance(raw_dlg, list):
+            for item in raw_dlg:
+                if isinstance(item, dict):
+                    t = str(item.get("subtitle") or item.get("text") or item.get("narration") or "").strip()
+                elif isinstance(item, str):
+                    t = item.strip()
+                    t = re.sub(r"^[^:：]{1,12}[:：]\s*", "", t)
+                else:
+                    t = ""
+                if t:
+                    disp_texts.append(t)
+        if not disp_texts:
+            disp_texts = [(cut.get("subtitle") or cut.get("narration") or "").strip()]
         chunk_max = CM_CHUNK_LEN if community else CHUNK_MAX_LEN
-        groups = split_chunks_tokens(parse_tokens(disp) or parse_tokens(nar), max_len=chunk_max)
-        all_chunks += [tokens_plain(g) for g in groups]
+        for dt in disp_texts:
+            groups = split_chunks_tokens(parse_tokens(dt), max_len=chunk_max)
+            all_chunks += [tokens_plain(g) for g in groups]
     if community:
         sub_font = pick_community_font([c for c in all_chunks if c])
     else:
@@ -3571,9 +3715,10 @@ def main() -> int:
     started = time.time()
     results: list[dict] = []
     for i, cut in enumerate(cuts_in):
+        has_dialog = bool(cut.get("dialog") is not None or cut.get("lines") is not None)
         narration = (cut.get("narration") or cut.get("subtitle") or "").strip()
         subtitle = (cut.get("subtitle") or cut.get("narration") or "").strip()
-        if not narration:
+        if not narration and not has_dialog:
             continue
         state = re.sub(r"\s+", " ", str(cut.get("character_state") or cut.get("state") or "")).strip()
         prompt = merge_character_state(with_character(cut.get("visual_query", "")), char_prefix, state)
@@ -3625,6 +3770,8 @@ def main() -> int:
             body_reveal=body_reveal,
             count_up=count_up,
             ending=(ending_text if i == len(cuts_in) - 1 else ""),
+            dialog_display=([str(s.get("display") or s.get("text") or "") for s in segs]
+                            if has_dialog else None),
         ))
 
     if not results:
