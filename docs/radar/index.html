@@ -87,6 +87,24 @@
   a.studio{background:var(--card2); color:var(--tx); border:1px solid var(--line); flex:1 1 120px; justify-content:center}
   a.src{background:transparent; color:var(--link); border:1px solid var(--line); padding:11px 12px}
   button.act:active, a.act:active{transform:scale(.985)}
+  button.copy:disabled{opacity:.42; cursor:default; box-shadow:none}
+  textarea.memo, #freeMemo{
+    width:100%; font-family:inherit; font-size:16px; line-height:1.45; color:var(--tx);
+    background:var(--card2); border:1px solid var(--line); border-radius:12px;
+    padding:10px 12px; margin:0 0 10px; resize:vertical; min-height:56px;
+    -webkit-appearance:none; appearance:none;
+  }
+  textarea.memo::placeholder, #freeMemo::placeholder{color:var(--tx3); font-size:14px}
+  textarea.memo:focus, #freeMemo:focus{outline:none; border-color:var(--accent)}
+  .freebox{
+    background:var(--card); border:1px solid var(--line); border-radius:16px;
+    padding:13px 13px 12px; margin:14px 0 0; box-shadow:var(--shadow);
+  }
+  .freebox .fbh{display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; margin-bottom:9px}
+  .freebox .fbh b{font-size:14px}
+  .freebox .fbh span{font-size:11.5px; color:var(--tx3)}
+  #freeMemo{margin-bottom:9px}
+  #freeCopy{width:100%; justify-content:center}
   .toast{
     position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom) + 22px); transform:translate(-50%, 20px);
     background:var(--accent); color:var(--accent-tx); font-weight:800; font-size:14px; padding:12px 18px; border-radius:999px;
@@ -118,6 +136,12 @@
   </div>
   <div class="srcs" id="srcs"></div>
 
+  <div class="freebox">
+    <div class="fbh"><b>✍️ 실화 메모로 바로 만들기</b><span>카드 없이, 우리 집 일 한 줄이면 됩니다</span></div>
+    <textarea id="freeMemo" rows="2" placeholder="오늘 우리 집에서 있었던 일 한 줄. (예: 아들 지갑 뒤지다가 내 비상금 위치를 먼저 발표함)"></textarea>
+    <button id="freeCopy" class="act copy">📋 우리 집 버전 대본 프롬프트 복사</button>
+  </div>
+
   <div class="filters" id="filters">
     <button class="chip on" data-cat="전체">전체</button>
     <button class="chip" data-cat="부부·가족">부부·가족</button>
@@ -128,8 +152,7 @@
   <div class="list" id="list"></div>
 
   <div class="note">
-    <b>쓰는 법</b> — 마음에 드는 카드의 <b>프롬프트 복사</b>를 누르고 클로드 앱에 붙여넣으면 검토 + 6컷 대본 + 스튜디오 JSON이 한 번에 나옵니다.
-    나온 JSON은 스튜디오의 <code>📋 JSON 한 번에 채우기</code>에 붙여넣으면 끝.<br />
+    <b>쓰는 법</b> — 카드를 훑어보다 → 떠오른 우리 집 일을 한 줄 적고 → 복사 → 클로드에 붙여넣기 → JSON을 스튜디오에 붙여넣기.<br />
     소재는 매일 아침 <b>07:30</b>에 자동으로 새로 채워집니다. 아이폰은 공유 → <b>홈 화면에 추가</b> 해 두면 앱처럼 열립니다.
   </div>
 </div>
@@ -162,48 +185,73 @@ function esc(s){
   return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
 
-/* 카드용 프롬프트 만들기 */
-function buildPrompt(it){
-  const tags = (it.tags || []).join(", ") || "일상 썰";
-  return `아래 소재 하나로 유튜브 '트윈스파파' 6컷 썰툰 쇼츠를 만들어 줘.
+/* 카드·메모용 프롬프트 만들기 (it이 null이면 참고 주제 블록 없이 메모만) */
+function buildPrompt(it, memo){
+  const refBlock = it ? `[1-2] 참고 주제 (분위기·주제 참고용. 이 글의 사건·인물·대사는 가져오지 않는다)
+- 제목: ${it.title || ""}
+- 요약: ${it.summary || ""}
 
-[1] 소재
-- 원문 제목: ${it.title}
-- 출처: ${it.source}
-- 원문 링크: ${it.url}
-- 요약: ${it.summary}
-- 반응: ${it.why}
-- 추천 앵글: ${tags}
+` : "";
+  return `유튜브 쇼츠 '트윈스파파' 6컷 썰툰 대본을 만들어 줘.
 
-[2] 트윈스파파 성공 공식 (전부 지켜라)
-1) 제목: 결말을 숨긴다. 결과·반전을 제목에 쓰지 말고 상황만 던진다. 12~22자. 낚시·과장 금지.
-   (예 - 별로: "아들한테 복수했다가 비상금 털린 아빠" / 좋음: "아들이 내 지갑을 뒤지기 시작했다")
-2) 화자: 40대 안경 쓴 유부남 아빠 1인칭. 회사·아내·아이 사이에서 눌린 톤. 설명조 독백 금지, 첫 컷은 사건이나 대사로 바로 시작.
-3) 마지막 6번 컷: 1초 반전 한 방 → 바로 댓글 유도 질문("너네 집은 어때?" 같은 짧은 한 마디).
-4) 6컷 고정. 컷마다 나레이션은 15~32자 짧은 입말 한 문장. 두 문장 이어 붙이지 말 것.
-5) AI 말투 금지: "여러분", "지금부터", "~해야 합니다", "~라는 사실", 이모지, ㅋㅋ 금지. 담백한 구어체(~했어, ~더라, ~잖아).
-6) 그림: 한국 웹툰풍, 말풍선·글자 없음, 가로 3:2 비율.
+[1] 우리 집 실화 메모 (이것만 근거로 쓴다)
+${(memo || "").trim()}
 
-[3] 출력 1 — 검토 (짧게)
-- 이 소재로 6컷이 되는지: 된다/안 된다 + 이유 한 줄
-- 어떤 앵글로 갈지 한 줄
-- 걸리는 점(사실 확인·민감도) 한 줄
+${refBlock}[2] 채널 설정 — 매 편 고정
+- 채널: 쌍둥이 아들 키우는 40대 2교대 직장인 아빠의 집안 실화 시트콤
+- 아빠(dad): 자신만만하지만 늘 한 끗 모자람. 들키면 핑계부터 댐. 화자.
+- 아내(mom): 다 알고 있지만 말을 아낌. 혼내지 않고 피식 웃는 쪽.
+- 첫째: 순수해서 아빠를 믿어줌.
+- 둘째: 팩트 폭격기. 무심하게 툭 던지거나 속삭임.
+- 고정 엔딩 자막: 오늘도 생존.
+- 톤: 실제 집에서 있을 법한 담백한 웃음. 과장·슬랩스틱·감동 마무리 금지.
+- 메모에 없는 사건·숫자·인물을 지어내지 않는다. 컷을 잇는 데 필요한 짧은 대사만 보탤 수 있다.
 
-[4] 출력 2 — 6컷 대본
-컷마다 이렇게:
-1컷 / 나레이션: ... / 화면 자막(10~18자): ... / 장면: ... / 웹툰 그림 프롬프트(한국어 2~3문장, 말풍선 없이, 가로 3:2): ...
+[3] 먼저 이야기 뼈대 4줄 (각 줄은 앞 줄의 결과로 이어져야 함)
+① 상황: 무슨 일이 시작됐나
+② 아빠의 욕심·자신감: 아빠가 뭘 하려 했나
+③ 들킴·실패: 어떻게 틀어졌나
+④ 한마디: 누가 무슨 말로 끝냈나
+→ 메모만으로 ④가 안 나오면 대본을 쓰지 말고, 나한테 질문 1~2개만 하고 멈춰.
 
-[5] 출력 3 — shorts-maker JSON
-아래 형식 그대로, 설명 없이 json 코드블록 하나만 출력해. cuts는 정확히 6개.
-{"template":"community","board_name":"트윈스파파","title":"결말 숨긴 제목 12~22자","kicker":"한 줄 부제","tone":"유머 썰","voice":"ko-KR-HyunsuMultilingualNeural","rate":"+20%","speed":1.35,"bgm":true,"character_sheet":"40s korean man, glasses, short black hair, navy shirt","character_reveal":0,"cuts":[{"narration":"15~32자 입말 한 문장","subtitle":"10~18자","character_state":"english 3-8 words","visual_query":"8-14 english words","effect":"","sfx":""}]}
+[4] 6컷 배분
+1컷(0~3초): 결말 직후 아빠의 한 줄 독백. 궁금하게 만들기. 예) "그날 이후, 아들들은 나한테 묻지 않는다."
+2컷: ① 상황 + 아빠의 자신감 대사
+3컷: ② 아빠가 시도 → 첫 번째 꼬임
+4컷: ③ 들킴. 아빠의 핑계 대사 + 상대의 짧은 반응
+5컷: ④ 한마디. 이 영상의 펀치라인
+6컷: 정적 → 아빠의 마지막 한마디 + "오늘도 생존."
+- 컷 2~6의 첫 문장은 반드시 바로 앞 컷의 결과를 받아서 시작한다.
+- 아이 대사는 speaker "kid"로 dialog에 넣는다. 속삭임이면 speaker "whisper".
+
+[5] 문장 규칙
+- 대사는 실제 말투로 짧게. 한 대사는 20자 이내.
+- 금지: "여러분", "~라는 사실", "~해야 합니다", 이모지, ㅋㅋ
+- 제목: 12~22자. 결말을 숨기고 상황 또는 아이의 한마디로. 예) "이거 아빠 몰라…" 둘째가 속삭였다
+
+[6] 출력 순서
+(1) 이야기 뼈대 4줄
+(2) 6컷 대본 표 (컷 / 화자·대사 / 자막 / 장면)
+(3) 고정 댓글 1줄: 시청자가 숫자나 한 단어로 답할 수 있는 질문
+(4) shorts-maker JSON — 설명 없이 json 코드블록 하나만
+
+{"template":"community","board_name":"트윈스파파","title":"","kicker":"","tone":"유머 썰",
+"voice":"ko-KR-InJoonNeural",
+"voices":{"dad":"ko-KR-InJoonNeural","mom":"ko-KR-SunHiNeural"},
+"voice_styles":{"kid":{"voice":"ko-KR-SunHiNeural","pitch":"+40Hz"},"whisper":{"voice":"ko-KR-SunHiNeural","pitch":"+40Hz","volume":"-40%","rate":"-10%"}},
+"rate":"+5%","speed":1.15,"bgm":true,"ending":"오늘도 생존.",
+"character_sheet":"40s korean man, round glasses, short black hair, navy t-shirt",
+"cuts":[
+ {"speaker":"dad","narration":"","subtitle":"","visual_query":"","character_state":""},
+ {"dialog":[{"speaker":"dad","text":""},{"speaker":"mom","text":""}],"subtitle":"","visual_query":"","character_state":""}
+]}
 
 JSON 규칙
-- template은 "community", speed는 1.35, effect·sfx는 빈 문자열.
-- narration에서 가장 센 단어 하나를 **단어** 처럼 별표 두 개로 감싼다(컷당 1개).
-- subtitle은 그 컷 narration을 줄인 말. narration에 없는 새 문장 금지.
-- visual_query는 영어 8~14단어(스튜디오 배경 이미지 검색용). character_sheet를 맨 앞에 붙인다.
-- 원문에 없는 숫자·금액·회사명·상품명은 지어내지 마라.
-- 스튜디오 주소: ${STUDIO}`;
+- cuts는 정확히 6개. 독백 컷은 speaker+narration, 대화 컷은 dialog.
+- subtitle은 그 컷에서 가장 웃긴 한 줄. 핵심 단어 하나를 **단어**로 강조. 대사에 없는 새 문장 금지.
+- visual_query는 영어 8~14단어. 아이가 나오면 "korean twin boys about 9, gray hoodies" 포함.
+- 5컷에는 "zoom_punch": true.
+- kicker는 실화 메모 기반이면 "실화", 아니면 빈 문자열.`;
 }
 
 async function copyText(text){
@@ -228,6 +276,17 @@ async function copyText(text){
   } catch(e){ return false; }
 }
 
+/* 우리 집 메모 — 카드별로 localStorage에 보관 */
+function getMemo(id){
+  try { return localStorage.getItem("memo:" + id) || ""; } catch(e){ return ""; }
+}
+function saveMemo(id, v){
+  try {
+    if ((v || "").trim()) localStorage.setItem("memo:" + id, v);
+    else localStorage.removeItem("memo:" + id);
+  } catch(e){}
+}
+
 let toastTimer;
 function toast(msg){
   const t = $("#toast");
@@ -245,7 +304,9 @@ function render(){
     list.innerHTML = '<div class="empty">아직 소재가 없어요.<br />내일 아침 <b>07:30</b>에 새로 채워집니다.</div>';
     return;
   }
-  list.innerHTML = items.map((it, idx) => `
+  list.innerHTML = items.map((it, idx) => {
+    const memo = getMemo(it.id);
+    return `
     <article class="card">
       <div class="meta">
         <span class="badge cat">${esc(it.category || "일상")}</span>
@@ -257,21 +318,51 @@ function render(){
       ${it.summary && it.summary !== it.title ? `<p class="summary">${esc(it.summary)}</p>` : ""}
       ${(it.tags && it.tags.length) ? `<div class="tags">${it.tags.map((t) => `<span class="tag">#${esc(t)}</span>`).join("")}</div>` : ""}
       ${it.why ? `<div class="why">${esc(it.why)}</div>` : ""}
+      <textarea class="memo" data-id="${esc(it.id)}" rows="2" placeholder="이거 보고 떠오른 우리 집 일, 한 줄 (비워두면 복사 안 됨)">${esc(memo)}</textarea>
       <div class="actions">
-        <button class="act copy" data-i="${idx}">📋 클로드 검토·대본 프롬프트 복사</button>
+        <button class="act copy" data-i="${idx}"${memo.trim() ? "" : " disabled"}>📋 우리 집 버전 대본 프롬프트 복사</button>
         <a class="act studio" href="${STUDIO}" target="_blank" rel="noopener">🎬 스튜디오</a>
         <a class="act src" href="${esc(it.url)}" target="_blank" rel="noopener">원문</a>
       </div>
-    </article>`).join("");
+    </article>`;
+  }).join("");
+
+  list.querySelectorAll("textarea.memo").forEach((t) => {
+    const btn = t.closest(".card").querySelector("button.copy");
+    const sync = (save) => {
+      if (btn) btn.disabled = !t.value.trim();
+      if (save) saveMemo(t.dataset.id, t.value);
+    };
+    t.addEventListener("input", () => sync(true));
+    sync(false);
+  });
 
   list.querySelectorAll("button.copy").forEach((b) => {
     b.addEventListener("click", async () => {
+      const card = b.closest(".card");
+      const ta = card ? card.querySelector("textarea.memo") : null;
+      const memo = (ta ? ta.value : "").trim();
+      if (!memo){
+        toast("메모를 한 줄 적어주세요");
+        return;
+      }
       const it = items[Number(b.dataset.i)];
-      const ok = await copyText(buildPrompt(it));
+      const ok = await copyText(buildPrompt(it, memo));
       toast(ok ? "복사됨! 클로드에 붙여넣기" : "복사 실패 — 길게 눌러 복사해 주세요");
     });
   });
 }
+
+/* 상단 — 실화 메모만으로 프롬프트 만들기 */
+$("#freeCopy").addEventListener("click", async () => {
+  const memo = ($("#freeMemo").value || "").trim();
+  if (!memo){
+    toast("메모를 한 줄 적어주세요");
+    return;
+  }
+  const ok = await copyText(buildPrompt(null, memo));
+  toast(ok ? "복사됨! 클로드에 붙여넣기" : "복사 실패 — 길게 눌러 복사해 주세요");
+});
 
 document.querySelectorAll(".chip").forEach((c) => {
   c.addEventListener("click", () => {
