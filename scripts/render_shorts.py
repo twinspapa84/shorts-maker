@@ -87,6 +87,23 @@ DEFAULT_VOICE = "ko-KR-InJoonNeural"
 DEFAULT_RATE = "+5%"
 DEFAULT_SPEED = 1.1
 PAUSE_REVEAL_MS = 500        # 반전 컷 앞 짧은 무음(기본)
+CUT_LONG_SECONDS = 5.0       # 이보다 긴 컷은 렌더 로그에 경고를 남깁니다(쇼츠 호흡)
+
+# 기본 목소리 맵 — 아빠는 남성(인준), 엄마·아이는 여성(선히).
+# payload "voices" 로 화자별 목소리를 덮어쓸 수 있고, "voice_styles" 는 화자별 말투(피치·볼륨·속도)까지 정합니다.
+DEFAULT_VOICE_MAP = {"dad": "ko-KR-InJoonNeural", "mom": "ko-KR-SunHiNeural"}
+DEFAULT_VOICE_STYLES = {
+    "kid": {"pitch": "+40Hz", "volume": "+0%"},
+    "whisper": {"pitch": "+40Hz", "volume": "-40%", "rate": "-10%"},
+}
+
+# 화자별 자막 색 — 한 컷에 화자가 둘 이상이면 지금 말하는 화자 색으로 자막을 그립니다.
+# dark: 어두운 영상 위(흰 글씨 자리), ink: 커뮤니티 썰의 흰 카드 위(검정 글씨 자리)
+SPEAKER_SUB_COLORS = {
+    "mom": {"dark": (255, 150, 184), "ink": (203, 40, 96)},      # 엄마 — 분홍 계열
+    "kid": {"dark": (146, 216, 255), "ink": (24, 116, 176)},     # 아이 — 하늘색 계열
+    "whisper": {"dark": (146, 216, 255), "ink": (24, 116, 176)},
+}
 
 UA = "shorts-maker/2.0 (https://github.com/twinspapa84/shorts-maker)"
 
@@ -246,6 +263,8 @@ FALLBACK_VOICES = {
 SPEAKER_VOICES = {
     "dad": "ko-KR-InJoonNeural",
     "mom": "ko-KR-SunHiNeural",
+    "kid": "ko-KR-SunHiNeural",
+    "whisper": "ko-KR-SunHiNeural",
     "narrator": "ko-KR-InJoonNeural",
 }
 
@@ -254,6 +273,11 @@ SPEAKER_ALIASES = {
     "father": "dad", "husband": "dad", "male": "dad", "아빠": "dad", "아버지": "dad", "남편": "dad",
     "mother": "mom", "wife": "mom", "female": "mom", "엄마": "mom", "어머니": "mom", "아내": "mom",
     "narration": "narrator", "해설": "narrator", "나레이션": "narrator",
+    # 아이 — 첫째·둘째 모두 같은 아이 목소리로 (속삭임은 따로 whisper)
+    "아이": "kid", "첫째": "kid", "둘째": "kid", "아들": "kid", "딸": "kid",
+    "son": "kid", "child": "kid", "children": "kid", "boy": "kid",
+    # 속삭임 — 같은 목소리지만 볼륨을 낮추고 살짝 느리게 읽습니다(voice_styles 로 조정)
+    "속삭임": "whisper", "속삭": "whisper", "귓속말": "whisper", "whispering": "whisper",
 }
 
 
@@ -273,12 +297,35 @@ def truthy(value) -> bool:
     return str(value).strip().lower() not in ("", "0", "false", "no", "off")
 
 
+def build_voice_styles(payload: dict) -> dict:
+    """payload["voice_styles"] — 화자별 목소리·피치·볼륨·속도.
+
+    예) {"kid": {"voice": "ko-KR-SunHiNeural", "pitch": "+40Hz", "volume": "+0%"},
+         "whisper": {"voice": "ko-KR-SunHiNeural", "pitch": "+40Hz", "volume": "-40%", "rate": "-10%"}}
+    · 없으면 아이·속삭임만 기본 스타일(피치·볼륨)이 붙고, 나머지는 예전과 똑같이 읽힙니다(하위 호환).
+    """
+    out: dict[str, dict] = {k: dict(v) for k, v in DEFAULT_VOICE_STYLES.items()}
+    raw = payload.get("voice_styles")
+    if isinstance(raw, dict):
+        for k, v in raw.items():
+            key = canonical_speaker(k)
+            if not key or not isinstance(v, dict):
+                continue
+            style = out.setdefault(key, {})
+            for field in ("voice", "pitch", "volume", "rate"):
+                val = v.get(field)
+                if isinstance(val, str) and val.strip():
+                    style[field] = val.strip()
+    return out
+
+
 def build_voice_map(payload: dict, default_voice: str = "") -> dict:
     """payload["voices"] 로 화자별 목소리를 바꿀 수 있습니다. 예: {"mom": "ko-KR-SunHiNeural"}
 
     따로 정하지 않은 아빠·해설은 payload의 기본 voice를 그대로 씁니다(기존 설정 유지).
     """
     out = dict(SPEAKER_VOICES)
+    out.update(DEFAULT_VOICE_MAP)
     if default_voice:
         out["dad"] = default_voice
         out["narrator"] = default_voice
@@ -334,13 +381,14 @@ async def _tts_async(text: str, voice: str, rate: str, out_path: Path, pitch: st
     return words or sentences
 
 
-def synthesize(text: str, voice: str, rate: str, out_path: Path, pitch: str = "+0Hz") -> list[dict]:
+def synthesize(text: str, voice: str, rate: str, out_path: Path, pitch: str = "+0Hz",
+               volume: str = "+0%") -> list[dict]:
     voices = FALLBACK_VOICES.get(voice, [voice, "ko-KR-SunHiNeural"])
     last_err: Exception | None = None
     for v in voices:
         for attempt in range(3):
             try:
-                bounds = asyncio.run(_tts_async(text, v, rate, out_path, pitch=pitch))
+                bounds = asyncio.run(_tts_async(text, v, rate, out_path, pitch=pitch, volume=volume))
                 if out_path.exists() and out_path.stat().st_size > 1200:
                     return bounds
                 raise RuntimeError("빈 오디오 파일")
@@ -411,13 +459,27 @@ def trim_silence(src: Path, dst: Path, head: float = 0.05, tail: float = 0.14,
     return len(out) / float(sr), start / float(sr)
 
 
-def cut_segments(cut: dict, narration: str, voice_map: dict, default_voice: str) -> tuple[list[dict], str]:
+def cut_segments(cut: dict, narration: str, voice_map: dict, default_voice: str,
+                 voice_styles: dict | None = None,
+                 explicit_voices: dict | None = None) -> tuple[list[dict], str]:
     """컷에서 읽을 대사 목록을 뽑습니다. → (segments, 읽을 전체 문장)
 
     · cuts[].dialog = [{"speaker": "dad", "text": "..."}, ...] 이면 대사 블록마다 화자를 따로 씁니다(대화형).
     · dialog 문자열은 "아빠: 대사" / "엄마: 대사" 형식도 됩니다.
     · dialog가 없으면 narration 한 덩어리를 cuts[].speaker / cuts[].voice 목소리로 읽습니다.
+    · voice_styles(화자별 피치·볼륨·속도)가 있으면 조각마다 rate/pitch/volume 을 달고 갑니다.
     """
+    styles = voice_styles or {}
+    explicit_voices = {canonical_speaker(k): v for k, v in (explicit_voices or {}).items()}
+
+    def seg_style(key: str, item_style: dict | None = None) -> tuple[str, str, str, str]:
+        """(목소리, 피치, 볼륨, 속도) — 우선순위 대사별 지정 > payload voices > voice_styles > 기본."""
+        st = dict(styles.get(key) or {})
+        if item_style:
+            st.update({k: v for k, v in item_style.items() if isinstance(v, str) and v.strip()})
+        return (str(st.get("voice") or "").strip(), str(st.get("pitch") or "").strip(),
+                str(st.get("volume") or "").strip(), str(st.get("rate") or "").strip())
+
     segs: list[dict] = []
     raw = cut.get("dialog")
     if raw is None:
@@ -427,10 +489,15 @@ def cut_segments(cut: dict, narration: str, voice_map: dict, default_voice: str)
     if isinstance(raw, list) and raw:
         for item in raw:
             speaker, voice, text = "", "", ""
+            item_style: dict = {}
             if isinstance(item, dict):
                 text = str(item.get("text") or item.get("narration") or item.get("subtitle") or "").strip()
                 speaker = item.get("speaker", "") or ""
                 voice = item.get("voice", "") or ""
+                for field in ("pitch", "volume", "rate"):
+                    val = item.get(field)
+                    if isinstance(val, str) and val.strip():
+                        item_style[field] = val.strip()
             elif isinstance(item, str):
                 text = item.strip()
                 m = re.match(r"^([^:：]{1,12})[:：]\s*(.+)$", text)
@@ -438,39 +505,59 @@ def cut_segments(cut: dict, narration: str, voice_map: dict, default_voice: str)
                     speaker, text = m.group(1), m.group(2).strip()
             if not text:
                 continue
+            key = canonical_speaker(str(speaker))
+            st_voice, st_pitch, st_volume, st_rate = seg_style(key, item_style)
             v, spk = resolve_voice(voice_map, default_voice, speaker=str(speaker), voice=str(voice))
-            segs.append({"text": text, "voice": v, "speaker": spk, "speaker_key": canonical_speaker(spk)})
+            # payload voices 로 콕 집어 정한 화자는 voice_styles 의 목소리보다 우선합니다
+            if st_voice and not _voice_spec(voice) and key not in explicit_voices:
+                v = st_voice
+            segs.append({"text": text, "voice": v, "speaker": spk, "speaker_key": key,
+                         "pitch": st_pitch, "volume": st_volume, "rate": st_rate})
 
     if not segs:
         text = (narration or "").strip()
         if text:
-            v, spk = resolve_voice(voice_map, default_voice,
-                                   speaker=str(cut.get("speaker") or ""),
+            speaker = str(cut.get("speaker") or "")
+            key = canonical_speaker(speaker)
+            st_voice, st_pitch, st_volume, st_rate = seg_style(key)
+            v, spk = resolve_voice(voice_map, default_voice, speaker=speaker,
                                    voice=str(cut.get("voice") or ""))
-            segs = [{"text": text, "voice": v, "speaker": spk, "speaker_key": canonical_speaker(spk)}]
+            if st_voice and not _voice_spec(str(cut.get("voice") or "")) and key not in explicit_voices:
+                v = st_voice
+            segs = [{"text": text, "voice": v, "speaker": spk, "speaker_key": key,
+                     "pitch": st_pitch, "volume": st_volume, "rate": st_rate}]
 
     spoken = " ".join(re.sub(r"\s+", " ", s["text"]).strip() for s in segs if s.get("text"))
     return segs, spoken
 
 
 def synthesize_segments(segments: list[dict], rate: str, out_mp3: Path,
-                        pitch: str = "+0Hz", lead_pause: float = 0.0) -> tuple[list[dict], float, Path]:
+                        pitch: str = "+0Hz", lead_pause: float = 0.0,
+                        volume: str = "+0%") -> tuple[list[dict], float, Path]:
     """여러 화자의 대사를 이어 붙여 한 컷의 음성을 만듭니다.
 
     · 문장 단위로 읽고 사이 쉼을 0.16초로 고정합니다(문장 중간 끊김 없음).
     · 화자가 바뀌는 자리는 쉼을 조금 더(1.7배) 둬서 대화처럼 들리게 합니다.
+    · 조각(segment)마다 voice·rate·pitch·volume 을 따로 넘기면 그 값으로 읽습니다
+      (없으면 인자로 받은 컷 공통값 — 예전과 똑같은 결과 · 하위 호환).
     · lead_pause > 0 이면 앞에 그만큼 무음을 깝니다(반전 컷 직전 0.5초 정적).
     반환: (WordBoundary 목록, 무음 정리 후 길이, 합친 WAV 경로) — 시각은 lead_pause 만큼 밀려 있습니다.
     """
-    jobs: list[tuple[str, tuple[str, str]]] = []
+    jobs: list[tuple[str, dict]] = []
     for seg in segments:
         text = re.sub(r"\s+", " ", str(seg.get("text") or "")).strip()
         if not text:
             continue
-        voice = str(seg.get("voice") or DEFAULT_VOICE)
-        spk = str(seg.get("speaker") or "")
+        job = {
+            "voice": str(seg.get("voice") or DEFAULT_VOICE),
+            "speaker": str(seg.get("speaker") or ""),
+            "speaker_key": str(seg.get("speaker_key") or ""),
+            "rate": str(seg.get("rate") or "").strip() or rate,
+            "pitch": str(seg.get("pitch") or "").strip() or pitch,
+            "volume": str(seg.get("volume") or "").strip() or volume,
+        }
         for sent in split_sentences(text) or [text]:
-            jobs.append((sent, (voice, spk)))
+            jobs.append((sent, job))
     if not jobs:
         raise RuntimeError("읽을 대사가 없습니다")
 
@@ -478,17 +565,25 @@ def synthesize_segments(segments: list[dict], rate: str, out_mp3: Path,
     sr = TTS_SR
     bounds: list[dict] = []
     offset = 0.0
+    logged: set[tuple[str, str, str, str]] = set()
     lead = max(0.0, float(lead_pause or 0.0))
     if lead > 0:
         merged.extend(array.array("h", [0] * int(lead * sr)))
         offset += lead
     try:
-        for k, (sent, (voice, spk)) in enumerate(jobs):
+        for k, (sent, job) in enumerate(jobs):
+            voice = job["voice"]
+            spk = job["speaker"]
             raw = out_mp3.with_name(f"{out_mp3.stem}_s{k}.mp3")
             clean = raw.with_suffix(".wav")
             if k:
                 time.sleep(0.12)          # 문장 수만큼만 호출 — edge-tts 한도를 건드리지 않게
-            sb = synthesize(sent, voice, rate, raw, pitch=pitch)
+            tag = (job["voice"], job["rate"], job["pitch"], job["volume"])
+            if tag not in logged and (job["pitch"] != pitch or job["volume"] != volume or job["rate"] != rate):
+                logged.add(tag)
+                log(f"  TTS 화자 스타일: {spk or job['speaker_key'] or voice} · {voice}"
+                    f" · pitch {job['pitch']} · vol {job['volume']} · rate {job['rate']}")
+            sb = synthesize(sent, voice, job["rate"], raw, pitch=job["pitch"], volume=job["volume"])
             dur, head_off = trim_silence(raw, clean)
             if dur <= 0.08:
                 raise RuntimeError(f"문장 오디오 길이 이상({dur:.2f}s)")
@@ -499,25 +594,30 @@ def synthesize_segments(segments: list[dict], rate: str, out_mp3: Path,
                     "text": str(b.get("text") or ""),
                     "voice": voice,
                     "speaker": spk,
+                    "speaker_key": job["speaker_key"],
                 })
             samples, sr = _read_wav_mono(clean)
             merged.extend(samples)
             offset += len(samples) / float(sr)
             if k < len(jobs) - 1:
-                gap = SENT_GAP * (1.7 if jobs[k + 1][1][0] != voice else 1.0)
+                nxt = jobs[k + 1][1]
+                changed = (nxt["voice"] != voice) or (nxt["speaker_key"] and nxt["speaker_key"] != job["speaker_key"])
+                gap = SENT_GAP * (1.7 if changed else 1.0)
                 merged.extend(array.array("h", [0] * int(gap * sr)))
                 offset += gap
     except Exception as e:  # noqa: BLE001
         log(f"  문장 단위 TTS 실패 → 컷 전체로 다시 시도합니다: {e}")
         text = " ".join(t for t, _v in jobs)
-        voice = jobs[0][1][0]
-        sb = synthesize(text, voice, rate, out_mp3, pitch=pitch)
+        voice = jobs[0][1]["voice"]
+        sb = synthesize(text, voice, jobs[0][1]["rate"], out_mp3,
+                        pitch=jobs[0][1]["pitch"], volume=jobs[0][1]["volume"])
         clean = out_mp3.with_suffix(".clean.wav")
         dur, head_off = trim_silence(out_mp3, clean)
         shifted = [{"offset": max(0.0, float(b.get("offset", 0.0)) - head_off),
                     "duration": float(b.get("duration", 0.0) or 0.0),
                     "text": str(b.get("text") or ""),
-                    "voice": voice, "speaker": jobs[0][1][1]} for b in sb]
+                    "voice": voice, "speaker": jobs[0][1]["speaker"],
+                    "speaker_key": jobs[0][1]["speaker_key"]} for b in sb]
         return shifted, dur, clean
 
     audio_path = out_mp3.with_name(f"{out_mp3.stem}.wav")
@@ -1632,9 +1732,10 @@ def _line_runs(line: str, styles: list[bool], start: int) -> list[tuple[str, boo
 
 
 def draw_rich_line(d, cx: float, cy: float, line: str, styles: list[bool], start: int,
-                   font, stroke: int) -> None:
-    """가운데 정렬 · 단어별 색(흰/노랑) · 두꺼운 검정 외곽선.
-    외곽선을 먼저 통째로 그려 색이 바뀌는 자리에서도 테두리가 끊기지 않게 합니다."""
+                   font, stroke: int, base_color: tuple[int, int, int] | None = None) -> None:
+    """가운데 정렬 · 단어별 색(기본/노랑) · 두꺼운 검정 외곽선.
+    외곽선을 먼저 통째로 그려 색이 바뀌는 자리에서도 테두리가 끊기지 않게 합니다.
+    base_color 를 주면 기본 글씨색을 바꿉니다(화자별 자막 색 — 엄마 분홍·아이 하늘색)."""
     runs = _line_runs(line, styles, start)
     widths = [text_width(d, txt, font) for txt, _ in runs]
     x = cx - sum(widths) / 2
@@ -1643,15 +1744,17 @@ def draw_rich_line(d, cx: float, cy: float, line: str, styles: list[bool], start
         d.text((xx, cy), txt, font=font, fill=(0, 0, 0, 255), anchor="lm",
                stroke_width=stroke, stroke_fill=(0, 0, 0, 255))
         xx += wd
+    base = (*base_color, 255) if base_color else (*SUB_WHITE, 255)
     xx = x
     for (txt, yellow), wd in zip(runs, widths):
-        fill = (*SUB_YELLOW, 255) if yellow else (*SUB_WHITE, 255)
+        fill = (*SUB_YELLOW, 255) if yellow else base
         d.text((xx, cy), txt, font=font, fill=fill, anchor="lm")
         xx += wd
 
 
-def make_subtitle_strip(chunk, font, dest: Path) -> Path:
-    """하단 자막 한 조각 — 굵은 흰 글씨 + 노란 강조 + 검정 외곽선 + 다크 필 + 그림자."""
+def make_subtitle_strip(chunk, font, dest: Path, base_color: tuple[int, int, int] | None = None) -> Path:
+    """하단 자막 한 조각 — 굵은 흰 글씨 + 노란 강조 + 검정 외곽선 + 다크 필 + 그림자.
+    base_color 를 주면 흰 글씨 대신 그 색으로 그립니다(화자별 자막 색)."""
     from PIL import Image, ImageDraw, ImageFilter
 
     if isinstance(chunk, str):
@@ -1687,7 +1790,7 @@ def make_subtitle_strip(chunk, font, dest: Path) -> Path:
         cy = y_top + line_h * i + line_h / 2
         # 부드러운 그림자 한 겹
         d.text((W / 2 + 2, cy + 7), line, font=font, fill=(0, 0, 0, 140), anchor="mm", align="center")
-        draw_rich_line(d, W / 2, cy, line, styles, start, font, stroke)
+        draw_rich_line(d, W / 2, cy, line, styles, start, font, stroke, base_color=base_color)
 
     img.save(dest)
     return dest
@@ -2346,8 +2449,10 @@ def pick_community_font(texts: list[str]):
     return load_font(CM_BODY_SIZES[-1])
 
 
-def make_community_body(chunk, font, body_h: int, dest: Path) -> Path:
-    """가운데 영역 본문 한 조각 — 굵은 검정 글씨 + **강조** 형광펜."""
+def make_community_body(chunk, font, body_h: int, dest: Path,
+                        ink: tuple[int, int, int] | None = None) -> Path:
+    """가운데 영역 본문 한 조각 — 굵은 검정 글씨 + **강조** 형광펜.
+    ink 를 주면 검정 대신 그 색으로(화자별 자막 색 — 엄마 분홍·아이 하늘색)."""
     from PIL import Image, ImageDraw
 
     if isinstance(chunk, str):
@@ -2387,7 +2492,7 @@ def make_community_body(chunk, font, body_h: int, dest: Path) -> Path:
             xx += wd
         xx = x
         for (txt, _hi), wd in zip(runs, widths):
-            d.text((xx, cy), txt, font=font, fill=(*CM_INK, 255), anchor="lm")
+            d.text((xx, cy), txt, font=font, fill=(*(ink or CM_INK), 255), anchor="lm")
             xx += wd
 
     img.save(dest)
@@ -2426,8 +2531,10 @@ def community_line_specs(disp_tokens, font, body_h: int, max_lines: int = 3) -> 
     return specs
 
 
-def make_community_line(spec: dict, font, body_h: int, dest: Path) -> Path:
-    """커뮤니티 본문 한 줄 — 굵은 검정 글씨 + **강조** 형광펜. 그 줄 위치에만 그립니다."""
+def make_community_line(spec: dict, font, body_h: int, dest: Path,
+                        ink: tuple[int, int, int] | None = None) -> Path:
+    """커뮤니티 본문 한 줄 — 굵은 검정 글씨 + **강조** 형광펜. 그 줄 위치에만 그립니다.
+    ink 를 주면 검정 대신 그 색으로(화자별 자막 색)."""
     from PIL import Image, ImageDraw
 
     line, styles, start, cy = spec["line"], spec["styles"], spec["start"], spec["cy"]
@@ -2450,8 +2557,105 @@ def make_community_line(spec: dict, font, body_h: int, dest: Path) -> Path:
         xx += wd
     xx = x
     for (txt, _hi), wd in zip(runs, widths):
-        d.text((xx, cy), txt, font=font, fill=(*CM_INK, 255), anchor="lm")
+        d.text((xx, cy), txt, font=font, fill=(*(ink or CM_INK), 255), anchor="lm")
         xx += wd
+    img.save(dest)
+    return dest
+
+
+def speaker_sub_color(speaker_key: str, *, community: bool = False) -> tuple[int, int, int] | None:
+    """화자별 자막 색 — 아빠·해설은 None(기본색), 엄마는 분홍, 아이·속삭임은 하늘색."""
+    spec = SPEAKER_SUB_COLORS.get(str(speaker_key or "").strip().lower())
+    if not spec:
+        return None
+    return spec["ink" if community else "dark"]
+
+
+def speaker_of_text(text: str, segs: list[dict]) -> str:
+    """화면 자막(한 줄)이 누구 대사인지 — 자막과 가장 많이 겹치는 대사 조각의 화자.
+    어느 대사와도 안 겹치면 빈 문자열(→ 말하는 시각으로 대신 판단)."""
+    def norm(s) -> str:
+        return re.sub(r"[^0-9A-Za-z\uac00-\ud7a3]", "", str(s or ""))
+
+    target = norm(text)
+    best_key, best_len = "", 0
+    for seg in segs or []:
+        body = norm(seg.get("text"))
+        if not body:
+            continue
+        if body == target or body in target or target in body:
+            score = min(len(body), len(target))
+            if score > best_len:
+                best_len, best_key = score, str(seg.get("speaker_key") or "")
+    return best_key
+
+
+def speaker_for_part(text: str, start: float, bounds: list[dict], segs: list[dict]) -> str:
+    """자막 한 조각의 화자 — 글자가 겹치는 대사로 먼저 찾고, 못 찾으면 그 시각의 화자."""
+    return speaker_of_text(text, segs) or speaker_at_time(start, bounds, segs)
+
+
+def speaker_at_time(t: float, bounds: list[dict], segs: list[dict]) -> str:
+    """t초에 말하고 있는 화자 — WordBoundary 의 화자 표시를 씁니다(없으면 첫 화자)."""
+    prev = ""
+    for b in bounds or []:
+        key = str(b.get("speaker_key") or "")
+        if not key:
+            continue
+        if float(b.get("offset", 0.0)) <= t + 0.001:
+            prev = key
+        else:
+            break
+    if prev:
+        return prev
+    for seg in segs or []:
+        key = str(seg.get("speaker_key") or "")
+        if key:
+            return key
+    return ""
+
+
+ENDING_H = 260
+ENDING_H_COMMUNITY = 108
+
+
+def make_ending_strip(text: str, font, dest: Path, *, community: bool = False) -> Path:
+    """마지막 컷 엔딩 자막 — 노란 형광펜을 칠한 한 줄("오늘도 생존.").
+    text 가 비어 있으면 아무것도 그리지 않습니다(투명 이미지)."""
+    from PIL import Image, ImageDraw
+
+    plain = strip_marks(str(text or "")).strip()
+    height = ENDING_H_COMMUNITY if community else ENDING_H
+    img = Image.new("RGBA", (W, height), (0, 0, 0, 0))
+    if not plain:
+        img.save(dest)
+        return dest
+
+    max_w = (CM_BODY_W if community else SUB_MAX_W) - 40
+    probe = ImageDraw.Draw(Image.new("RGB", (8, 8)))
+    use_font = font
+    if community:
+        use_font = load_font(min(use_font.size, 68))
+    lines = wrap_text(probe, plain, use_font, max_w)
+    if len(lines) > 2 or any(text_width(probe, ln, use_font) > max_w for ln in lines):
+        use_font = load_font(max(44, min(76, int(use_font.size * 0.78))))
+        lines = wrap_text(probe, plain, use_font, max_w)[:2]
+    lines = balance_lines(probe, lines, use_font)
+
+    line_h = int(use_font.size * 1.24)
+    block_h = line_h * len(lines)
+    y0 = (height - block_h) / 2
+    for i, line in enumerate(lines):
+        cy = y0 + line_h * i + line_h / 2
+        wd = text_width(probe, line, use_font)
+        x0 = (W - wd) / 2
+        d = ImageDraw.Draw(img, "RGBA")
+        d.rounded_rectangle(
+            [x0 - 22, cy - use_font.size * 0.60, x0 + wd + 22, cy + use_font.size * 0.40],
+            radius=14, fill=(*CM_MARK, 255),
+        )
+        d.text((W / 2, cy), line, font=use_font, fill=(*CM_INK, 255), anchor="mm",
+               stroke_width=max(1, use_font.size // 40), stroke_fill=(*CM_INK, 255))
     img.save(dest)
     return dest
 
@@ -2645,6 +2849,7 @@ def render_cut(
     zoom_punch: bool = False,
     body_reveal: bool = True,
     count_up: bool = True,
+    ending: str = "",
 ) -> dict:
     idx = index
     is_last = idx == total - 1
@@ -2695,6 +2900,11 @@ def render_cut(
 
     pad_after = (TAIL_LAST * speed) if is_last else (0.24 if idx == 0 else 0.3)
     dur = round(max(voice_dur + pad_after, 1.6), 3)
+    ending_text = strip_marks(str(ending or "")).strip() if is_last else ""
+    shown_sec = dur / max(float(speed or 1.0), 0.01)
+    if shown_sec > CUT_LONG_SECONDS:
+        log(f"  ⚠ 컷 {idx + 1} 길이 {shown_sec:.1f}초 — {CUT_LONG_SECONDS:g}초를 넘었습니다"
+            f" (배속 {speed:g}x 적용 후 · 원본 {dur:.1f}초). 대사를 줄이거나 speed를 올려 주세요")
 
     # ── 화면 자막: subtitle을 호흡 단위(최대 14자)로 나누고 WordBoundary로 말 시각에 맞춤 ──
     disp_groups = split_chunks_tokens(disp_tokens, max_len=chunk_max) or [disp_tokens]
@@ -2712,6 +2922,17 @@ def render_cut(
         line_specs = None
         times = subtitle_times([tokens_plain(g) for g in disp_groups],
                                tts_text, bounds, voice_dur, dur, lead=pause)
+
+    # ── 화자별 자막 색: 한 컷에 화자가 둘 이상이면 지금 말하는 화자 색으로 (아빠 기본 · 엄마 분홍 · 아이 하늘색) ──
+    multi_speaker = len([k for k in speaker_keys if k]) >= 2
+    group_colors: list[tuple[int, int, int] | None] = [None] * len(times)
+    subtitle_speaker = ""
+    if multi_speaker:
+        for k in range(len(times)):
+            part = parts_for_times[k] if k < len(parts_for_times) else ""
+            group_colors[k] = speaker_sub_color(
+                speaker_for_part(part, times[k][0], bounds, segs), community=community)
+        subtitle_speaker = speaker_of_text(subtitle, segs) or speaker_at_time(0.0, bounds, segs)
 
 
     is_clip = visual_kind.startswith("clip") and not community
@@ -2754,15 +2975,26 @@ def render_cut(
     strip_paths: list[Path] = []
     n_strips = len(line_specs) if line_specs else len(disp_groups)
     for k in range(n_strips):
+        color = group_colors[k] if k < len(group_colors) else None
         if line_specs:
-            sp = make_community_line(line_specs[k], font, layout["body_h"], work / f"sub_{idx:02d}_{k}.png")
+            sp = make_community_line(line_specs[k], font, layout["body_h"], work / f"sub_{idx:02d}_{k}.png", ink=color)
         elif community:
-            sp = make_community_body(disp_groups[k], font, layout["body_h"], work / f"sub_{idx:02d}_{k}.png")
+            sp = make_community_body(disp_groups[k], font, layout["body_h"], work / f"sub_{idx:02d}_{k}.png", ink=color)
         else:
-            sp = make_subtitle_strip(disp_groups[k], font, work / f"sub_{idx:02d}_{k}.png")
+            sp = make_subtitle_strip(disp_groups[k], font, work / f"sub_{idx:02d}_{k}.png", base_color=color)
         strip_paths.append(sp)
         inputs += ["-loop", "1", "-framerate", str(FPS), "-i", str(sp)]
     next_idx = ui_idx + 1 + len(strip_paths)
+
+    # ── 마지막 컷 엔딩 자막 (payload "ending" · 형광펜 강조) — 대사가 끝난 뒤에 올라옵니다 ──
+    ending_idx: int | None = None
+    ending_start = 0.0
+    if ending_text:
+        ending_img = make_ending_strip(ending_text, font, work / f"ending_{idx:02d}.png", community=community)
+        ending_idx = next_idx
+        ending_start = round(max(0.0, voice_dur - 0.12), 3)
+        inputs += ["-loop", "1", "-framerate", str(FPS), "-i", str(ending_img)]
+        next_idx += 1
 
     # 커뮤니티 프레임의 둥근 모서리 마스크 입력
     cm_mask_idx = None
@@ -2900,6 +3132,15 @@ def render_cut(
         prev = f"v{n}"
         n += 1
 
+    if ending_idx is not None:
+        ey = (CM_FRAME_Y + CM_FRAME_H + 10) if community else (STRIP_Y - ENDING_H)
+        filt.append(
+            f"[{prev}][{ending_idx}:v]overlay=0:{ey}:"
+            f"enable='gte(t,{ending_start:.3f})':format=auto[v{n}]"
+        )
+        prev = f"v{n}"
+        n += 1
+
     post = []
     if idx == 0:
         post.append("fade=t=in:st=0:d=0.15")
@@ -2947,6 +3188,8 @@ def render_cut(
         "effect": (effect or "").strip().lower(),
         "sfx": (sfx or "").strip().lower(),
         "subtitle_times": [[s, e] for s, e in times],
+        "subtitle_speaker": subtitle_speaker,
+        "ending": ending_text,
         "duration": dur,
         "voice_seconds": round(voice_dur, 2),
         "voice_mode": "cut",
@@ -3258,10 +3501,13 @@ def main() -> int:
     title = (payload.get("title") or "").strip()
     voice = _voice_spec(payload.get("voice")) or DEFAULT_VOICE
     voice_map = build_voice_map(payload, voice)
+    voice_styles = build_voice_styles(payload)
+    explicit_voices = (payload.get("voices") if isinstance(payload.get("voices"), dict) else {})
     rate = _voice_spec(payload.get("rate")) or DEFAULT_RATE
     template = str(payload.get("template") or "default").strip().lower() or "default"
     community = template == "community"
     pitch = (payload.get("pitch") or ("+6Hz" if community else "+0Hz")).strip()
+    ending_text = str(payload.get("ending") or "").strip()
     cm_info = community_info(payload) if community else None
     cm_layout = community_layout(title, cm_info) if community else None
     pexels_key = os.environ.get("PEXELS_API_KEY", "").strip()
@@ -3337,7 +3583,8 @@ def main() -> int:
                 log(f"  CUT {i + 1}: 숨길 요소 가림 ({char_secret})")
 
         # 화자·대사 블록 → 목소리 (지정 없으면 기본 보이스 그대로 = 하위 호환)
-        segs, spoken = cut_segments(cut, narration, voice_map, voice)
+        segs, spoken = cut_segments(cut, narration, voice_map, voice, voice_styles,
+                                   explicit_voices=explicit_voices)
         if not segs:
             continue
         narration = spoken or narration
@@ -3377,6 +3624,7 @@ def main() -> int:
             zoom_punch=punch,
             body_reveal=body_reveal,
             count_up=count_up,
+            ending=(ending_text if i == len(cuts_in) - 1 else ""),
         ))
 
     if not results:
@@ -3433,6 +3681,9 @@ def main() -> int:
         "rate": rate,
         "speed": speed,
         "voices": {k: voice_map[k] for k in sorted({k for r in results for k in (r.get("speaker_keys") or [])}) if k in voice_map},
+        "voice_styles": {k: v for k, v in voice_styles.items() if k in {s for r in results for s in (r.get("speaker_keys") or [])}},
+        "ending": ending_text,
+        "cut_long_warnings": [r["index"] for r in results if (r.get("duration") or 0) / max(speed, 0.01) > CUT_LONG_SECONDS],
         "character_sheet": char_sheet,
         "character_secret": char_secret,
         "character_reveal": reveal_at,

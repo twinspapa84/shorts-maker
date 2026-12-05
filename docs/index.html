@@ -485,6 +485,11 @@
           <input type="text" id="boardName" maxlength="16" placeholder="기본: 썰랄라" />
           <div class="hint">하늘색 헤더에 들어갈 이름입니다. 시간·댓글 수는 넣지 않으면 자동으로 채워집니다.</div>
         </div>
+        <div style="margin-top:10px; max-width:340px">
+          <label class="f" for="endingInput">엔딩 자막 (마지막 컷 · 형광펜)</label>
+          <input type="text" id="endingInput" maxlength="24" placeholder="예) 오늘도 생존. (비우면 안 나갑니다)" />
+          <div class="hint">마지막 컷 대사가 끝난 뒤 형광펜 한 줄로 올라갑니다. 커뮤니티 썰은 사진 프레임 아래, 기본 쇼츠는 자막 위.</div>
+        </div>
       </div>
 
       <div style="margin-top:16px" class="row">
@@ -507,7 +512,7 @@
             <option value="ko-KR-HyunsuMultilingualNeural">🧑 남성 · 현수 — 밝고 또렷한 톤</option>
             <option value="ko-KR-SunHiNeural">👩 여성 · 선히 — 부드럽고 밝은 톤</option>
           </select>
-          <div class="hint">지금 실제로 동작하는 한국어 목소리 3종입니다(edge-tts).</div>
+          <div class="hint">지금 실제로 동작하는 한국어 목소리 3종입니다(edge-tts). 화자별 목소리는 <b>아빠 인준 · 엄마 선히</b>가 기본이고, 컷 편집에서 화자를 고르면 그 목소리로 읽습니다.</div>
         </div>
         <div style="flex:1 1 130px">
           <label class="f" for="rateSelect">말하기 속도</label>
@@ -767,11 +772,11 @@
     </div>
     <div class="sheet-b">
       <div class="note">
-        <b>render_shorts.py</b>가 받는 payload JSON을 그대로 넣으면 됩니다. 템플릿(<code>template</code>)·게시판명(<code>board_name</code>)·제목·톤·목소리·속도·BGM과 컷(나레이션·자막·비주얼·상품 이미지)이 한 번에 채워지고, 바로 2단계 대본 화면으로 넘어갑니다. <code>"template": "community"</code>를 넣으면 🩵 커뮤니티 썰 스킨으로 바뀝니다. 앞뒤 <code>```json</code> 코드블록 표시가 있어도 자동으로 벗겨냅니다.
+        <b>render_shorts.py</b>가 받는 payload JSON을 그대로 넣으면 됩니다. 템플릿(<code>template</code>)·게시판명(<code>board_name</code>)·제목·톤·목소리·속도·BGM·엔딩 자막(<code>ending</code>)·화자별 목소리(<code>voices</code>)·말투(<code>voice_styles</code>)와 컷(나레이션·자막·비주얼·상품 이미지)이 한 번에 채워지고, 바로 2단계 대본 화면으로 넘어갑니다. <code>"template": "community"</code>를 넣으면 🩵 커뮤니티 썰 스킨으로 바뀝니다. 앞뒤 <code>```json</code> 코드블록 표시가 있어도 자동으로 벗겨냅니다.
       </div>
       <button class="btn primary block" type="button" id="jsonClip">📋 클립보드에서 바로 붙여넣기</button>
       <div class="hint" style="margin:-8px 0 0">안 되면(아이폰 홈화면 앱 등) 아래 칸을 <b>길게 눌러 붙여넣기</b> 한 뒤 <b>적용하기</b>를 누르세요.</div>
-      <textarea id="jsonText" placeholder='{&#10;  "template": "community",&#10;  "board_name": "썰랄라",&#10;  "title": "제목",&#10;  "tone": "쇼핑/리뷰 후킹",&#10;  "voice": "ko-KR-InJoonNeural",&#10;  "rate": "+5%",&#10;  "speed": 1.1,&#10;  "bgm": true,&#10;  "character_sheet": "30s korean woman, bob hair, navy suit",&#10;  "character_secret": "bald head",&#10;  "character_reveal": 5,&#10;  "cuts": [&#10;    { "narration": "...", "subtitle": "...", "character_state": "wearing navy cap", "visual_query": "...", "image_url": "https://...", "image_fit": "blur", "effect": "zoom_in", "sfx": "whoosh" },&#10;    { "speaker": "mom", "narration": "...", "subtitle": "...", "visual_query": "..." },&#10;    { "dialog": [ {"speaker": "dad", "text": "..."}, {"speaker": "mom", "text": "..."} ], "subtitle": "...", "visual_query": "...", "zoom_punch": true, "pause_before_ms": 500 }&#10;  ]&#10;}' spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+      <textarea id="jsonText" placeholder='{&#10;  "template": "community",&#10;  "board_name": "썰랄라",&#10;  "title": "제목",&#10;  "tone": "쇼핑/리뷰 후킹",&#10;  "voice": "ko-KR-InJoonNeural",&#10;  "voices": { "dad": "ko-KR-InJoonNeural", "mom": "ko-KR-SunHiNeural" },&#10;  "voice_styles": { "kid": { "pitch": "+40Hz" }, "whisper": { "pitch": "+40Hz", "volume": "-40%", "rate": "-10%" } },&#10;  "rate": "+5%",&#10;  "speed": 1.15,&#10;  "ending": "오늘도 생존.",&#10;  "bgm": true,&#10;  "character_sheet": "30s korean woman, bob hair, navy suit",&#10;  "character_secret": "bald head",&#10;  "character_reveal": 5,&#10;  "cuts": [&#10;    { "narration": "...", "subtitle": "...", "character_state": "wearing navy cap", "visual_query": "...", "image_url": "https://...", "image_fit": "blur", "effect": "zoom_in", "sfx": "whoosh" },&#10;    { "speaker": "mom", "narration": "...", "subtitle": "...", "visual_query": "..." },&#10;    { "dialog": [ {"speaker": "dad", "text": "..."}, {"speaker": "mom", "text": "..."} ], "subtitle": "...", "visual_query": "...", "zoom_punch": true, "pause_before_ms": 500 }&#10;  ]&#10;}' spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
       <div class="note warn hidden" id="jsonErr"></div>
       <button class="btn primary block" type="button" id="jsonApply">적용하기</button>
     </div>
@@ -826,6 +831,16 @@ const VOICES = [
 ];
 const RATES = ['+0%', '+5%', '+12%', '+20%', '+30%', '+40%'];
 const SPEEDS = [1, 1.1, 1.15, 1.25, 1.35];
+/* 템플릿별 기본값 — 커뮤니티 썰(트윈스파파)은 +5% · 1.15x 로 조금 더 쫀득하게 */
+const PRESETS = {
+  default:   { rate:'+5%', speed:1.1 },
+  community: { rate:'+5%', speed:1.15 }
+};
+const DEFAULT_VOICES = { dad:'ko-KR-InJoonNeural', mom:'ko-KR-SunHiNeural' };
+const DEFAULT_VOICE_STYLES = {
+  kid:     { voice:'ko-KR-SunHiNeural', pitch:'+40Hz', volume:'+0%' },
+  whisper: { voice:'ko-KR-SunHiNeural', pitch:'+40Hz', volume:'-40%', rate:'-10%' }
+};
 const voiceShort = id => (VOICES.find(v=>v.id===id) || VOICES[0]).short;
 const DEFAULT_BOARD = '썰랄라';
 
@@ -833,6 +848,9 @@ const S = {
   settings: { gemini:'', pat:'', pexels:'', repo: DEFAULT_REPO },
   topic:'', tone:'유머 썰', voice:'ko-KR-InJoonNeural', rate:'+5%', speed:1.1, bgm:true,
   template:'default', board:DEFAULT_BOARD, kicker:'', cmTime:'', cmComments:'', cmViews:'', cmLikes:'',
+  ending:'',        // 마지막 컷 엔딩 자막 (형광펜) — 예: "오늘도 생존."
+  voices: Object.assign({}, DEFAULT_VOICES),   // 화자별 목소리 맵
+  voiceStyles: JSON.parse(JSON.stringify(DEFAULT_VOICE_STYLES)),  // 화자별 피치·볼륨·속도
   character:'', // 캐릭터 시트 — 모든 컷 이미지 프롬프트 앞에 붙어 같은 인물로 고정
   secret:'',    // 숨길 요소(영어) — 반전 컷 전까지 이미지 프롬프트에서 걷어냅니다 (예: bald head)
   reveal:0,     // 반전 컷 번호(1부터, 0=숨길 것 없음)
@@ -852,10 +870,13 @@ function load(){
     S.settings = Object.assign({gemini:'',pat:'',pexels:'',repo:DEFAULT_REPO}, o.settings||{});
     if(!Array.isArray(S.cuts)) S.cuts=[];
     if(!Array.isArray(S.history)) S.history=[];
+    if(!S.voices || typeof S.voices!=='object') S.voices = Object.assign({}, DEFAULT_VOICES);
+    if(!S.voiceStyles || typeof S.voiceStyles!=='object') S.voiceStyles = JSON.parse(JSON.stringify(DEFAULT_VOICE_STYLES));
+    if(typeof S.ending !== 'string') S.ending = '';
     /* 한 번만: 예전 기본값(+12% · 1.0x)이 그대로 남아 있으면 느린 새 기본(+5% · 1.1x)으로 옮깁니다 */
     if(!S.settings.rateV3){
       if(S.rate === '+12%') S.rate = '+5%';
-      if(Number(S.speed) === 1) S.speed = 1.1;
+      if(Number(S.speed) === 1) S.speed = (S.template === 'community') ? PRESETS.community.speed : PRESETS.default.speed;
       S.settings.rateV3 = true;
       save();
     }
@@ -1082,6 +1103,8 @@ function renderCuts(){
               <option value=""${!c.speaker?' selected':''}>기본(한 목소리)</option>
               <option value="dad"${c.speaker==='dad'?' selected':''}>아빠 (남성)</option>
               <option value="mom"${c.speaker==='mom'?' selected':''}>엄마 (여성)</option>
+              <option value="kid"${c.speaker==='kid'?' selected':''}>아이 · 첫째·둘째 (여성·높은 톤)</option>
+              <option value="whisper"${c.speaker==='whisper'?' selected':''}>아이 속삭임 (작은 소리)</option>
               <option value="narrator"${c.speaker==='narrator'?' selected':''}>해설 (남성)</option>
             </select>
           </div>
@@ -1160,9 +1183,10 @@ function applyVoiceUI(){
   const vs = $('#voiceSelect');
   if(vs) vs.value = VOICES.some(v=>v.id===S.voice) ? S.voice : VOICES[0].id;
   const rs = $('#rateSelect');
-  if(rs) rs.value = RATES.includes(S.rate) ? S.rate : '+5%';
+  if(rs) rs.value = RATES.includes(S.rate) ? S.rate : PRESETS.default.rate;
   const ss = $('#speedSelect');
-  if(ss) ss.value = String(SPEEDS.includes(Number(S.speed)) ? Number(S.speed) : 1.1);
+  const def = S.template === 'community' ? PRESETS.community.speed : PRESETS.default.speed;
+  if(ss) ss.value = String(SPEEDS.includes(Number(S.speed)) ? Number(S.speed) : def);
 }
 function applyTemplateUI(){
   const cur = S.template === 'community' ? 'community' : 'default';
@@ -1171,13 +1195,25 @@ function applyTemplateUI(){
   if(wrap) wrap.classList.toggle('hidden', cur !== 'community');
   const bn = $('#boardName');
   if(bn) bn.value = S.board || DEFAULT_BOARD;
+  const en = $('#endingInput');
+  if(en) en.value = S.ending || '';
   renderPreview();
 }
 $$('#templateChips .chip').forEach(b=>b.onclick=()=>{
-  S.template = b.dataset.template === 'community' ? 'community' : 'default';
+  const next = b.dataset.template === 'community' ? 'community' : 'default';
+  const prev = S.template === 'community' ? 'community' : 'default';
+  /* 손대지 않은 기본값이면 그 템플릿의 기본값으로 옮겨 줍니다(직접 고른 값은 그대로) */
+  const wasPreset = (S.rate === PRESETS[prev].rate && Number(S.speed) === PRESETS[prev].speed);
+  S.template = next;
+  if(wasPreset){
+    S.rate = PRESETS[next].rate;
+    S.speed = PRESETS[next].speed;
+    applyVoiceUI(); syncRenderSummary();
+  }
   applyTemplateUI(); save();
 });
 $('#boardName').addEventListener('input', e=>{ S.board = e.target.value; renderPreview(); save(); });
+$('#endingInput').addEventListener('input', e=>{ S.ending = e.target.value; save(); });
 $('#voiceSelect').addEventListener('change', e=>{ S.voice = e.target.value; save(); syncRenderSummary(); });
 $('#rateSelect').addEventListener('change', e=>{ S.rate = e.target.value; save(); syncRenderSummary(); });
 $('#speedSelect').addEventListener('change', e=>{ S.speed = Number(e.target.value) || 1; save(); syncRenderSummary(); });
@@ -1867,8 +1903,40 @@ function jsonSpeakerValue(v){
   if(!s) return '';
   if(['dad','father','husband','male','아빠','아버지','남편'].includes(s)) return 'dad';
   if(['mom','mother','wife','female','엄마','어머니','아내'].includes(s)) return 'mom';
+  if(['kid','son','child','boy','children','아이','첫째','둘째','아들','딸'].includes(s)) return 'kid';
+  if(['whisper','whispering','속삭임','속삭','귓속말'].includes(s)) return 'whisper';
   if(['narrator','narration','해설','나레이션'].includes(s)) return 'narrator';
   return '';
+}
+
+/* 화자별 목소리·말투(voice_styles) — 실제 있는 목소리만 받아들입니다 */
+function jsonVoiceMap(raw){
+  if(!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const out = {};
+  Object.keys(raw).forEach(k=>{
+    const key = jsonSpeakerValue(k) || String(k).trim().toLowerCase();
+    const val = String(raw[k] ?? '').trim();
+    if(key && VOICES.some(v=>v.id===val)) out[key] = val;
+  });
+  return Object.keys(out).length ? out : null;
+}
+function jsonVoiceStyles(raw){
+  if(!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const out = {};
+  Object.keys(raw).forEach(k=>{
+    const key = jsonSpeakerValue(k) || String(k).trim().toLowerCase();
+    const v = raw[k];
+    if(!key || !v || typeof v !== 'object') return;
+    const st = {};
+    const voice = String(v.voice ?? '').trim();
+    if(VOICES.some(x=>x.id===voice)) st.voice = voice;
+    ['pitch','volume','rate'].forEach(f=>{
+      const val = String(v[f] ?? '').trim();
+      if(val) st[f] = val;
+    });
+    if(Object.keys(st).length) out[key] = st;
+  });
+  return Object.keys(out).length ? out : null;
 }
 
 function jsonToState(text){
@@ -1945,9 +2013,16 @@ function jsonToState(text){
     if(VOICES.some(x=>x.id===v)) out.voice = v;
     else out.voiceUnknown = v;
   }
-  /* 속도·BGM은 payload 기준으로 맞춤 (빠지면 기본값) — 이전 import 값이 남지 않게 */
-  out.rate = (typeof meta.rate === 'string' && meta.rate.trim()) ? meta.rate.trim() : '+5%';
-  out.speed = (typeof meta.speed === 'number' && SPEEDS.includes(meta.speed)) ? meta.speed : 1.1;
+  /* 화자별 목소리 맵·말투·엔딩 자막도 JSON 그대로 살립니다 */
+  const vm = jsonVoiceMap(meta.voices);
+  if(vm) out.voices = vm;
+  const vst = jsonVoiceStyles(meta.voice_styles);
+  if(vst) out.voiceStyles = vst;
+  if(typeof meta.ending === 'string') out.ending = meta.ending.trim();
+  /* 속도·BGM은 payload 기준으로 맞춤 (빠지면 템플릿 기본값) — 이전 import 값이 남지 않게 */
+  const preset = (out.template === 'community') ? PRESETS.community : PRESETS.default;
+  out.rate = (typeof meta.rate === 'string' && meta.rate.trim()) ? meta.rate.trim() : preset.rate;
+  out.speed = (typeof meta.speed === 'number' && SPEEDS.includes(meta.speed)) ? meta.speed : preset.speed;
   out.bgm = (typeof meta.bgm === 'boolean') ? meta.bgm : true;
   return out;
 }
@@ -1981,6 +2056,9 @@ function applyJsonPayload(text){
   if(next.voice) S.voice = next.voice;
   if(next.rate) S.rate = next.rate;
   if(next.speed !== undefined) S.speed = next.speed;
+  if(next.voices) S.voices = Object.assign({}, DEFAULT_VOICES, next.voices);
+  if(next.voiceStyles) S.voiceStyles = Object.assign(JSON.parse(JSON.stringify(DEFAULT_VOICE_STYLES)), next.voiceStyles);
+  if(next.ending !== undefined) S.ending = next.ending;
   if(typeof next.bgm === 'boolean') S.bgm = next.bgm;
   S.cuts = next.cuts;
   previewIdx = 0;
@@ -2145,8 +2223,8 @@ function payload(){
     title: S.title || '쇼츠',
     template: community ? 'community' : 'default',
     voice: S.voice,
-    rate: S.rate || '+5%',
-    speed: Number(S.speed) || 1.1,
+    rate: S.rate || PRESETS[community ? 'community' : 'default'].rate,
+    speed: Number(S.speed) || PRESETS[community ? 'community' : 'default'].speed,
     tone: S.tone,
     bgm: S.bgm !== false,
     cuts: S.cuts.filter(c=>c.narration.trim()||c.subtitle.trim()).map(c=>{
@@ -2174,6 +2252,20 @@ function payload(){
   };
   const sheet = String(S.character||'').replace(/\s+/g,' ').trim();
   if(sheet) out.character_sheet = sheet;
+  /* 화자별 목소리·말투 — 비어 있으면 렌더러 기본값(아빠 인준 · 엄마 선히)을 그대로 씁니다 */
+  const vmap = Object.assign({}, S.voices || DEFAULT_VOICES);
+  const vmapOut = {};
+  Object.keys(vmap).forEach(k=>{ const id = jsonSpeakerValue(k) || k; if(VOICES.some(v=>v.id===vmap[k])) vmapOut[id] = vmap[k]; });
+  if(Object.keys(vmapOut).length) out.voices = vmapOut;
+  const stylesOut = {};
+  Object.keys(S.voiceStyles || {}).forEach(k=>{
+    const key = jsonSpeakerValue(k) || k;
+    const st = S.voiceStyles[k];
+    if(st && typeof st === 'object' && Object.keys(st).length) stylesOut[key] = st;
+  });
+  if(Object.keys(stylesOut).length) out.voice_styles = stylesOut;
+  const ending = String(S.ending||'').trim();
+  if(ending) out.ending = ending;
   const secret = String(S.secret||'').replace(/\s+/g,' ').trim();
   if(secret && Number(S.reveal) > 0){
     out.character_secret = secret;
