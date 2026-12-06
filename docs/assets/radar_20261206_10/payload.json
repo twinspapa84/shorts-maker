@@ -1,0 +1,155 @@
+{
+  "template": "community",
+  "board_name": "트윈스파파",
+  "title": "회사 8년차, 내 별명은 \"저 아저씨\"다",
+  "title_alt": "동료들이 내 아내 앞에서만 하는 말",
+  "kicker": "\"아이 아빠 닮아서 똘똘하네요\"",
+  "time": "10:00",
+  "comments": 54,
+  "views": 67444,
+  "likes": 832,
+  "voice": "ko-KR-HyunsuMultilingualNeural",
+  "voices": {
+    "kid": "ko-KR-SunHiNeural"
+  },
+  "rate": "+5%",
+  "speed": 1.15,
+  "pitch": "+6Hz",
+  "bgm": true,
+  "ending": "오늘도 생존.",
+  "cuts": [
+    {
+      "image_url": "http://127.0.0.1:8765/radar_20261206_10/cut_1.png",
+      "image_fit": "blur",
+      "dialog": [
+        {
+          "speaker": "narrator",
+          "text": "\"이 아저씨 없으면, 회사가 안 돌아갑니다.\""
+        },
+        {
+          "speaker": "dad",
+          "text": "그 말, 3초 전까지는 거짓말이었다."
+        }
+      ],
+      "subtitle": "**이 아저씨 없으면** 회사가 안 돌아갑니다 / 그 말, 3초 전까지는 **거짓말**이었다",
+      "line_breaks": [
+        "**이 아저씨 없으면**",
+        "회사가 안 돌아갑니다",
+        "그 말, 3초 전까지는",
+        "**거짓말**이었다"
+      ]
+    },
+    {
+      "image_url": "http://127.0.0.1:8765/radar_20261206_10/cut_2.png",
+      "image_fit": "blur",
+      "dialog": [
+        {
+          "speaker": "narrator",
+          "text": "회사에서 내 별명은 '저 아저씨'다."
+        },
+        {
+          "speaker": "narrator",
+          "text": "종이박스만 봐도 박수 치라는 사람."
+        }
+      ],
+      "subtitle": "회사에서 내 별명은 **'저 아저씨'** / 종이박스만 봐도 **박수 치라는 사람**",
+      "line_breaks": [
+        "회사에서 내 별명은",
+        "**'저 아저씨'**",
+        "종이박스만 봐도",
+        "**박수 치라는 사람**"
+      ]
+    },
+    {
+      "image_url": "http://127.0.0.1:8765/radar_20261206_10/cut_3.png",
+      "image_fit": "blur",
+      "dialog": [
+        {
+          "speaker": "dad",
+          "text": "그날 퇴근길, 정문에 낯익은 차가 서 있었다."
+        },
+        {
+          "speaker": "kid",
+          "text": "아빠!"
+        }
+      ],
+      "subtitle": "그날 퇴근길, 정문에 **낯익은 차**가 서 있었다 / **아빠!**",
+      "line_breaks": [
+        "그날 퇴근길, 정문에",
+        "**낯익은 차**가 있었다",
+        "**아빠!**"
+      ]
+    },
+    {
+      "image_url": "http://127.0.0.1:8765/radar_20261206_10/cut_4.png",
+      "image_fit": "blur",
+      "dialog": [
+        {
+          "speaker": "dad",
+          "text": "여보, 여기서 뭐 해?"
+        },
+        {
+          "speaker": "mom",
+          "text": "애들이 아빠 보고 싶대잖아."
+        }
+      ],
+      "subtitle": "여보, 여기서 **뭐 해?** / 애들이 **아빠 보고 싶대잖아**",
+      "line_breaks": [
+        "여보, 여기서",
+        "**뭐 해?**",
+        "애들이",
+        "**아빠 보고 싶대잖아**"
+      ]
+    },
+    {
+      "image_url": "http://127.0.0.1:8765/radar_20261206_10/cut_5.png",
+      "image_fit": "blur",
+      "dialog": [
+        {
+          "speaker": "narrator",
+          "text": "그때 동료들이 우르르 몰려왔다."
+        },
+        {
+          "speaker": "narrator",
+          "text": "\"아이 아빠 닮아서 똘똘하네요.\""
+        }
+      ],
+      "subtitle": "그때 동료들이 **우르르** 몰려왔다 / \"아이 아빠 닮아서 **똘똘하네요**\"",
+      "line_breaks": [
+        "그때 동료들이",
+        "**우르르** 몰려왔다",
+        "\"아이 아빠 닮아서",
+        "**똘똘하네요**\""
+      ]
+    },
+    {
+      "image_url": "http://127.0.0.1:8765/radar_20261206_10/cut_6.png",
+      "image_fit": "blur",
+      "dialog": [
+        {
+          "speaker": "mom",
+          "text": "당신 회사 사람들 다 좋네."
+        },
+        {
+          "speaker": "mom",
+          "text": "근데 왜 다들 나한테만 '고생 많으시죠'래?"
+        },
+        {
+          "speaker": "kid",
+          "text": "아빠, 아빠는 회사에서 뭐 해?"
+        }
+      ],
+      "subtitle": "당신 회사 사람들 **다 좋네** / 근데 왜 다들 나한테만 **'고생 많으시죠'**래? / 아빠는 회사에서 **뭐 해?**",
+      "line_breaks": [
+        "당신 회사 사람들",
+        "**다 좋네**",
+        "근데 왜 다들 나만 보면",
+        "**'고생 많으시죠'**래?",
+        "아빠는 회사에서",
+        "**뭐 해?**"
+      ],
+      "zoom_punch": true,
+      "pause_before_ms": 200
+    }
+  ]
+}
