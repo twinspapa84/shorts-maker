@@ -97,6 +97,19 @@ DEFAULT_VOICE_STYLES = {
     "whisper": {"pitch": "+40Hz", "volume": "-40%", "rate": "-10%"},
 }
 
+# ── 채널 고정 시리즈(트윈스파파 썰) ─────────────────────────────────────────
+# 그림체와 가족 캐릭터는 편마다 바뀌면 시트콤 콘셉트가 깨지므로 렌더러 기본값으로 고정합니다.
+# 커뮤니티 썰(template=community)이면 자동으로 켜지고, 다른 채널은 "preset": "twinspapa" 로 켭니다.
+# 끌 때만 "preset": false (편집 화면에서는 이 값을 바꾸지 않습니다).
+SERIES_PRESET = "twinspapa"
+SERIES_STYLE = "korean webtoon style, soft warm lighting, clean lines"
+SERIES_DAD = "40s korean man, round glasses, short black hair, navy t-shirt"
+SERIES_TWINS = "korean twin boys about 9, identical faces, gray hoodies"
+SERIES_GRANDMA = "korean grandmother in her 70s, short gray permed hair, beige cardigan"
+SERIES_CAST = (SERIES_DAD, SERIES_TWINS)          # 기본 등장인물(할머니는 나오는 컷에만)
+SERIES_GRANDMA_HINT = re.compile(r"grandmother|grandma|granny|할머니|할매|외할머니|친할머니", re.I)
+SERIES_OFF = ("", "off", "none", "false", "0", "no")
+
 # 화자별 자막 색 — 한 컷에 화자가 둘 이상이면 지금 말하는 화자 색으로 자막을 그립니다.
 # dark: 어두운 영상 위(흰 글씨 자리), ink: 커뮤니티 썰의 흰 카드 위(검정 글씨 자리)
 SPEAKER_SUB_COLORS = {
@@ -2705,7 +2718,8 @@ def dialog_windows(bounds: list[dict], n: int, dur: float) -> list[tuple[float, 
 
 
 ENDING_H = 260
-ENDING_H_COMMUNITY = 124        # 프레임 아래 여백(1920-1792) 안에서 본문 크기 글씨가 들어가는 높이
+ENDING_H_COMMUNITY = 150        # 프레임 아래 여백 + 프레임 하단을 조금 덮어 본문 크기(96px) 글씨를 담는 높이
+ENDING_MIN_SIZE = 96            # "오늘도 생존." 배지 — 자막 줄과 같거나 조금 크게(가독성)
 
 
 def make_ending_strip(text: str, font, dest: Path, *, community: bool = False) -> Path:
@@ -2722,11 +2736,10 @@ def make_ending_strip(text: str, font, dest: Path, *, community: bool = False) -
 
     max_w = (CM_BODY_W if community else SUB_MAX_W) - 40
     probe = ImageDraw.Draw(Image.new("RGB", (8, 8)))
-    use_font = font
-    if community:
-        # 본문 자막 줄과 같은 크기 — 스트립 높이에 들어가는 선에서만 조금 줄입니다
-        fit_size = int((height - 16) / 1.24)
-        use_font = load_font(max(48, min(use_font.size, fit_size)))
+    # 배지 글씨는 자막 줄과 같거나 조금 크게 — 스트립 높이에 들어가는 선에서만 줄입니다
+    want = max(int(getattr(font, "size", 0) or 0), ENDING_MIN_SIZE)
+    fit_size = int((height - 10) / 1.10)
+    use_font = load_font(max(48, min(want, fit_size)))
     lines = wrap_text(probe, plain, use_font, max_w)
     if len(lines) > 2 or any(text_width(probe, ln, use_font) > max_w for ln in lines):
         use_font = load_font(max(44, min(76, int(use_font.size * 0.78))))
@@ -2735,15 +2748,16 @@ def make_ending_strip(text: str, font, dest: Path, *, community: bool = False) -
 
     line_h = int(use_font.size * 1.24)
     block_h = line_h * len(lines)
-    y0 = (height - block_h) / 2
+    # 커뮤니티는 스트립 위쪽이 프레임과 겹치므로 형광펜을 조금 아래로 내려 사진을 가리지 않게 합니다
+    y0 = (height - block_h) / 2 + (12 if community else 0)
     for i, line in enumerate(lines):
         cy = y0 + line_h * i + line_h / 2
         wd = text_width(probe, line, use_font)
         x0 = (W - wd) / 2
         d = ImageDraw.Draw(img, "RGBA")
         d.rounded_rectangle(
-            [x0 - 22, cy - use_font.size * 0.60, x0 + wd + 22, cy + use_font.size * 0.40],
-            radius=14, fill=(*CM_MARK, 255),
+            [x0 - 24, cy - use_font.size * 0.66, x0 + wd + 24, cy + use_font.size * 0.46],
+            radius=16, fill=(*CM_MARK, 255),
         )
         d.text((W / 2, cy), line, font=use_font, fill=(*CM_INK, 255), anchor="mm",
                stroke_width=max(1, use_font.size // 40), stroke_fill=(*CM_INK, 255))
@@ -3241,7 +3255,8 @@ def render_cut(
         n += 1
 
     if ending_idx is not None:
-        ey = (CM_FRAME_Y + CM_FRAME_H + 2) if community else (STRIP_Y - ENDING_H)
+        # 커뮤니티: 배지가 커진 만큼 위로 올려 프레임 하단과 살짝만 겹치고 아래 여백(2px)은 그대로
+        ey = (H - ENDING_H_COMMUNITY - 2) if community else (STRIP_Y - ENDING_H)
         filt.append(
             f"[{prev}][{ending_idx}:v]overlay=0:{ey}:"
             f"enable='gte(t,{ending_start:.3f})':format=auto[v{n}]"
@@ -3423,6 +3438,33 @@ def make_thumbnail(video: Path, dest: Path) -> None:
 #   · cuts[].character_state = 그 컷의 옷·소품·머리 상태(영어, 3~8단어)
 #   · character_secret/character_reveal = 반전 컷 전까지 프롬프트에서 걷어낼 요소
 # ----------------------------------------------------------------------------
+def resolve_series_preset(payload: dict, template: str) -> tuple[str, str]:
+    """payload 의 시리즈 프리셋 → (고정 그림체, 고정 인물 시트).
+
+    · 기본값: 커뮤니티 썰(template=community, 트윈스파파)은 켜짐.
+    · "preset": "twinspapa" 로 다른 채널에서도 켜고, "preset": false 로 끕니다.
+    """
+    raw = payload.get("preset", payload.get("series", None))
+    if isinstance(raw, bool):
+        on = raw
+    elif raw is None:
+        on = str(template or "").strip().lower() == "community"
+    else:
+        on = str(raw).strip().lower() not in SERIES_OFF
+    if not on:
+        return "", ""
+    return SERIES_STYLE, ", ".join(SERIES_CAST)
+
+
+def with_series_style(prompt: str, style: str) -> str:
+    """모든 컷 이미지 프롬프트 맨 앞에 고정 그림체를 붙입니다(이미 있으면 그대로)."""
+    base = re.sub(r"\s+", " ", str(prompt or "")).strip()
+    style = re.sub(r"\s+", " ", str(style or "")).strip()
+    if not style or style.lower() in base.lower():
+        return base
+    return f"{style}, {base}" if base else style
+
+
 def merge_character_state(prompt: str, sheet: str, state: str) -> str:
     """이미지 프롬프트 = 캐릭터 시트 + 컷별 상태 + 장면.
     컷마다 같은 옷·같은 모자를 쓰게 하려면 상태값을 프롬프트에 자동으로 합쳐야 합니다."""
@@ -3643,10 +3685,18 @@ def main() -> int:
     count_up = (payload.get("count_up", True) is not False) and HAS_DRAWTEXT
 
     # 캐릭터 시트(영어)가 있으면 모든 컷 비주얼 프롬프트 앞에 붙여 같은 인물로 고정
+    # 시리즈 프리셋(트윈스파파)이 켜지면 그림체·가족 캐릭터가 이 값을 덮어씁니다(편마다 바꾸지 않음).
+    series_style, series_sheet = resolve_series_preset(payload, template)
     char_sheet = re.sub(r"\s+", " ", str(payload.get("character_sheet") or "")).strip()
+    if series_sheet:
+        if char_sheet and char_sheet != series_sheet:
+            log(f"시리즈 고정 캐릭터 사용 — payload 캐릭터 시트는 무시: {char_sheet[:70]}")
+        char_sheet = series_sheet
+        log(f"시리즈 프리셋({SERIES_PRESET}) · 그림체 고정: {series_style}")
+        log(f"  고정 인물: {char_sheet}")
     char_prefix = ""
     if char_sheet and not re.search(r"[가-힣]", char_sheet):
-        char_prefix = re.sub(r"[^A-Za-z0-9\s,'.-]", " ", char_sheet)[:120].strip()
+        char_prefix = re.sub(r"[^A-Za-z0-9\s,'.-]", " ", char_sheet)[:240].strip()
     if char_prefix:
         log(f"캐릭터 시트 고정: {char_prefix}")
 
@@ -3722,6 +3772,10 @@ def main() -> int:
             continue
         state = re.sub(r"\s+", " ", str(cut.get("character_state") or cut.get("state") or "")).strip()
         prompt = merge_character_state(with_character(cut.get("visual_query", "")), char_prefix, state)
+        prompt = with_series_style(prompt, series_style)
+        if series_sheet and SERIES_GRANDMA_HINT.search(json.dumps(cut, ensure_ascii=False)) \
+                and "grandmother" not in prompt.lower():
+            prompt = f"{prompt}, {SERIES_GRANDMA}"
         if char_secret and (not reveal_at or i + 1 < reveal_at):
             prompt, masked = mask_secret(prompt, char_secret, char_cover)
             if masked:
@@ -3832,6 +3886,8 @@ def main() -> int:
         "ending": ending_text,
         "cut_long_warnings": [r["index"] for r in results if (r.get("duration") or 0) / max(speed, 0.01) > CUT_LONG_SECONDS],
         "character_sheet": char_sheet,
+        "series_preset": SERIES_PRESET if series_sheet else None,
+        "series_style": series_style or None,
         "character_secret": char_secret,
         "character_reveal": reveal_at,
         "cut_count": len(results),

@@ -449,7 +449,7 @@
 
       <div style="margin-top:18px">
         <label class="f" for="characterSheet">캐릭터 시트 <span style="color:var(--muted);font-weight:700">(선택 · 모든 컷에 같은 인물 고정)</span></label>
-        <input type="text" id="characterSheet" maxlength="120" placeholder="예) 30s korean woman, bob hair, navy suit" />
+        <input type="text" id="characterSheet" maxlength="240" placeholder="예) 30s korean woman, bob hair, navy suit" />
         <div class="hint">영어로 적으면 모든 컷의 이미지 프롬프트 앞에 그대로 붙어 같은 인물이 계속 나옵니다. 비워 두면 AI가 주제에 맞게 하나 만들고, 대본 JSON에도 <code>character_sheet</code>로 함께 저장돼요.</div>
         <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:10px">
           <div style="flex:2 1 240px">
@@ -843,6 +843,15 @@ const DEFAULT_VOICE_STYLES = {
 };
 const voiceShort = id => (VOICES.find(v=>v.id===id) || VOICES[0]).short;
 const DEFAULT_BOARD = '썰랄라';
+/* ── 트윈스파파 썰 고정 시리즈 ─────────────────────────────
+   그림체·가족 캐릭터는 편마다 바뀌면 시트콤 콘셉트가 깨지므로 커뮤니티 썰에서 잠급니다.
+   (렌더러 scripts/render_shorts.py 도 같은 값을 기본값으로 붙입니다) */
+const SERIES_PRESET = 'twinspapa';
+const SERIES_STYLE = 'korean webtoon style, soft warm lighting, clean lines';
+const SERIES_SHEET = '40s korean man, round glasses, short black hair, navy t-shirt, korean twin boys about 9, identical faces, gray hoodies';
+const SERIES_HINT = '트윈스파파 썰은 <b>그림체·가족 캐릭터가 고정</b>입니다(편마다 바꾸지 않음). 렌더러가 모든 컷 이미지 프롬프트 앞에 <code>korean webtoon style</code> + 아빠(둥근 안경·네이비 티)·쌍둥이(회색 후드)를 자동으로 붙여요.';
+const GENERIC_HINT = '영어로 적으면 모든 컷의 이미지 프롬프트 앞에 그대로 붙어 같은 인물이 계속 나옵니다. 비워 두면 AI가 주제에 맞게 하나 만들고, 대본 JSON에도 <code>character_sheet</code>로 함께 저장돼요.';
+const seriesSheet = () => (S.template === 'community' ? SERIES_SHEET : String(S.character||'').replace(/\s+/g,' ').trim());
 
 const S = {
   settings: { gemini:'', pat:'', pexels:'', repo: DEFAULT_REPO },
@@ -1191,6 +1200,14 @@ function applyVoiceUI(){
 function applyTemplateUI(){
   const cur = S.template === 'community' ? 'community' : 'default';
   $$('#templateChips .chip').forEach(b=>b.setAttribute('aria-pressed', String((b.dataset.template||'default') === cur)));
+  /* 커뮤니티 썰(트윈스파파)은 캐릭터 시트를 잠급니다 */
+  const cs = $('#characterSheet');
+  if(cs){
+    cs.value = seriesSheet();
+    cs.readOnly = (cur === 'community');
+    const hint = cs.nextElementSibling;
+    if(hint) hint.innerHTML = (cur === 'community') ? SERIES_HINT : GENERIC_HINT;
+  }
   const wrap = $('#boardNameWrap');
   if(wrap) wrap.classList.toggle('hidden', cur !== 'community');
   const bn = $('#boardName');
@@ -1367,7 +1384,7 @@ function scriptPrompt(){
 - 5번 컷: 부담 없는 행동 유도. 예) "어디 건지 궁금하면 고정댓글 확인"
 - 광고 문구 금지: "최고", "완벽", "무조건", "역대급", "여러분". 써 본 사람이 말하듯 솔직하게.
 - 효과·수치·가격은 주제에 적힌 것만. 지어내지 말 것.` : '';
-  const sheet = String(S.character||'').replace(/\s+/g,' ').trim();
+  const sheet = seriesSheet();
   const charRule = `
 [캐릭터 시트 — 모든 컷에 같은 인물]
 - ${sheet ? `이 캐릭터로 고정: "${sheet}"` : '주제에 어울리는 인물 하나를 정해 영어로 짧게 만들어라(예: "30s korean woman, bob hair, navy suit").'}
@@ -1411,7 +1428,7 @@ JSON만 출력:
 
 /* 무료 AI용 같은 형식의 짧은 프롬프트 (800토큰 한도 안에 들어가게) */
 function scriptPromptFree(n=6){
-  const sheet = String(S.character||'').replace(/\s+/g,' ').trim();
+  const sheet = seriesSheet();
   const charLine = sheet
     ? `- character_sheet: "${sheet}" 그대로. 모든 visual_query 맨 앞에 붙이기(같은 인물 고정).`
     : `- character_sheet: 주제에 맞는 인물 하나를 영어 6~14단어로(예: "30s korean man, short hair, gray hoodie"). 모든 visual_query 맨 앞에 그대로 붙이기.`;
@@ -1493,7 +1510,7 @@ function ensureEnglishVisual(q, i=0){
 /* ── 캐릭터 시트: 모든 컷 이미지 프롬프트 앞에 붙여 같은 인물로 고정 ──
    영어만 이미지 프롬프트에 넣습니다(한글 시트는 화면 설명용으로만 저장). */
 function characterPrefix(){
-  const raw = String(S.character||'').replace(/\s+/g,' ').trim();
+  const raw = seriesSheet();
   if(!raw || /[가-힣]/.test(raw)) return '';
   return raw.replace(/[^A-Za-z0-9\s,'.-]/g,' ').replace(/\s+/g,' ').trim().slice(0,120);
 }
@@ -2063,7 +2080,7 @@ function applyJsonPayload(text){
   S.cuts = next.cuts;
   previewIdx = 0;
   $('#hookTitle').value = S.title || '';
-  const cs = $('#characterSheet'); if(cs) cs.value = S.character || '';
+  const cs = $('#characterSheet'); if(cs) cs.value = seriesSheet();
   const ss = $('#characterSecret'); if(ss) ss.value = S.secret || '';
   const rs = $('#characterReveal'); if(rs && Number.isFinite(Number(S.reveal))) rs.value = String(Number(S.reveal)||0);
   $$('#toneChips .chip').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.tone === S.tone)));
@@ -2250,8 +2267,9 @@ function payload(){
       return cut;
     })
   };
-  const sheet = String(S.character||'').replace(/\s+/g,' ').trim();
+  const sheet = seriesSheet();
   if(sheet) out.character_sheet = sheet;
+  if(community) out.preset = SERIES_PRESET;   // 렌더러가 그림체·가족 캐릭터를 자동으로 붙입니다
   /* 화자별 목소리·말투 — 비어 있으면 렌더러 기본값(아빠 인준 · 엄마 선히)을 그대로 씁니다 */
   const vmap = Object.assign({}, S.voices || DEFAULT_VOICES);
   const vmapOut = {};
@@ -3012,7 +3030,7 @@ function init(){
   load();
   $('#topic').value = S.topic;
   $('#hookTitle').value = S.title;
-  const csEl = $('#characterSheet'); if(csEl) csEl.value = S.character || '';
+  const csEl = $('#characterSheet'); if(csEl) csEl.value = seriesSheet();
   const ssEl = $('#characterSecret'); if(ssEl) ssEl.value = S.secret || '';
   const rvEl = $('#characterReveal'); if(rvEl) rvEl.value = String(Number(S.reveal) || 0);
   $$('#toneChips .chip').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.tone===S.tone)));
