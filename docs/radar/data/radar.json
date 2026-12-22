@@ -1,47 +1,46 @@
 {
- "generated_at": "2026-12-22T07:35:03+09:00",
- "generated_label": "2026-12-22 07:35 KST",
- "count": 22,
+ "generated_at": "2026-12-23T07:34:58+09:00",
+ "generated_label": "2026-12-23 07:34 KST",
+ "count": 20,
  "categories": {
-  "직장·사회": 5,
-  "부부·가족": 16,
-  "소비·일상": 1
+  "부부·가족": 18,
+  "직장·사회": 2
  },
  "sources": [
   {
    "name": "네이트판 톡커들의 선택",
    "ok": true,
-   "collected": 10
+   "collected": 5
   },
   {
    "name": "네이트판 결혼·시집·친정",
    "ok": true,
-   "collected": 9
+   "collected": 3
   },
   {
    "name": "네이트판 남편 VS 아내",
    "ok": true,
-   "collected": 5
+   "collected": 3
   },
   {
    "name": "네이트판 사는얘기",
    "ok": true,
-   "collected": 2
+   "collected": 1
   },
   {
    "name": "네이트판 회사생활",
    "ok": true,
-   "collected": 5
+   "collected": 1
   },
   {
    "name": "네이트판 40대 이야기",
    "ok": true,
-   "collected": 2
+   "collected": 0
   },
   {
    "name": "네이트판 인기글",
    "ok": true,
-   "collected": 8
+   "collected": 5
   },
   {
    "name": "뽐뿌 자유게시판",
@@ -56,7 +55,7 @@
   {
    "name": "클리앙 모두의공원",
    "ok": true,
-   "collected": 1
+   "collected": 2
   },
   {
    "name": "보배드림 베스트",
@@ -66,22 +65,22 @@
   {
    "name": "보배드림 유머·이슈",
    "ok": true,
-   "collected": 3
+   "collected": 2
   },
   {
    "name": "82cook 자유게시판",
    "ok": true,
-   "collected": 2
+   "collected": 5
   },
   {
    "name": "디시 실시간 베스트",
    "ok": true,
-   "collected": 0
+   "collected": 1
   },
   {
    "name": "구글 뉴스 사연",
    "ok": true,
-   "collected": 9
+   "collected": 11
   },
   {
    "name": "구글 트렌드",
@@ -91,105 +90,301 @@
  ],
  "items": [
   {
-   "id": "ba8eb95d10",
-   "title": "상사때문에 퇴사",
+   "id": "f9918523d7",
+   "title": "시어머니 오지랖",
    "source": "네이트판 톡커들의 선택",
-   "url": "https://pann.nate.com/talk/375784222",
-   "summary": "진짜 그만둬야겠다 싶었던 날 기억남 팀장님이 자기가 실수해놓고 단톡방에서 내 탓처럼 은근슬...",
-   "why": "상사·퇴사·팀장 키워드 · 댓글 2 · 조회 496",
-   "category": "직장·사회",
-   "tags": [
-    "직장 생존기",
-    "퇴사·연봉 각"
-   ],
-   "comments": 2,
-   "views": 496,
-   "published": "",
-   "score": 49.3
-  },
-  {
-   "id": "f890f53e26",
-   "title": "1년후 주재원가니 당장 퇴사하고 애보라는 남편",
-   "source": "네이트판 톡커들의 선택",
-   "url": "https://pann.nate.com/talk/375784218",
-   "summary": "남편이 1년후 말레이시아 주재원 4년예정 현재 4살 8살 아이 둘(둘다 바빠서 조부모 케어) 주재...",
-   "why": "남편·남편이·아이 키워드 · 댓글 22 · 조회 14,173",
+   "url": "https://pann.nate.com/talk/375786761",
+   "summary": "남편이 시댁근처에 직장이있어서 거의 시댁에서 지내다보니 주말부부나 마찮가지에요..시댁에서 ...",
+   "why": "남편·남편이·부부 키워드 · 댓글 1 · 조회 608",
    "category": "부부·가족",
    "tags": [
     "남편 잔소리",
-    "육아 현실",
-    "퇴사·연봉 각"
+    "직장 생존기",
+    "명절·가족 모임"
    ],
-   "comments": 22,
-   "views": 14173,
+   "comments": 1,
+   "views": 608,
    "published": "",
-   "score": 49.1
+   "score": 51.8
   },
   {
-   "id": "0ac6cd8684",
-   "title": "딸이 첫생리를 시작했는데",
+   "id": "f3fe45c260",
+   "title": "결혼도 안했는데 양육비를 줘야해요??",
    "source": "네이트판 톡커들의 선택",
-   "url": "https://pann.nate.com/talk/375784152",
-   "summary": "중 1 딸이 생리를 시작해서 작은케잌이랑 꽃다발을 준비해서 아침에 차려놓으니 짜증을 내며 (축...",
-   "why": "딸 키워드 · 댓글 68 · 조회 20,610",
+   "url": "https://pann.nate.com/talk/375786610",
+   "summary": "사귀다가 임신했다길래 난 모른다고 했거든요. 내가 뭐 강제로 임신시킨것도 아니고 서로 좋...",
+   "why": "결혼 키워드 · 댓글 31 · 조회 7,037",
    "category": "부부·가족",
    "tags": [
-    "육아 현실"
+    "일상 썰"
    ],
-   "comments": 68,
-   "views": 20610,
+   "comments": 31,
+   "views": 7037,
    "published": "",
-   "score": 48.8
+   "score": 45.6
   },
   {
-   "id": "b04be92845",
-   "title": "남편이 친목모임 남여직원들과 제주도 2박 3일 간다고...",
-   "source": "네이트판 톡커들의 선택",
-   "url": "https://pann.nate.com/talk/375784192",
-   "summary": "남편이 친목모임 남여직원들과 제주도 2박 3일 간다고 말을 하더라구요(동기추가 : 한직원이 제...",
-   "why": "남편·남편이·동기 키워드 · 댓글 10 · 조회 6,451",
+   "id": "731528deb5",
+   "title": "“내 월급으로 왜 친정에 매월 30만원 용돈을!”…‘양가 용돈’ 놓고 충돌한 결혼 9년 차 부부, 무슨 사연이길래?",
+   "source": "구글 뉴스 사연",
+   "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE1mU1paQWlTbXdMMkFnTm52cWZYLVR2V2pMcDBqVlJNNzQ0dUdPRnBzZzI5TFV6OEdKS3hneXljZ05lbERMMmMtTUcxMWI2RmxIbG4zNGdpRC1GMG1lQk9JVDFYYXE2dw?oc=5",
+   "summary": "“내 월급으로 왜 친정에 매월 30만원 용돈을!”…‘양가 용돈’ 놓고 충돌한 결혼 9년 차 부부, 무슨 사연이길래? 마이데일리",
+   "why": "결혼·부부·용돈 키워드",
+   "category": "부부·가족",
+   "tags": [
+    "용돈·비상금 봉변",
+    "부부 위기 사연"
+   ],
+   "comments": 0,
+   "views": 0,
+   "published": "2026-12-22 10:35",
+   "score": 41.7
+  },
+  {
+   "id": "fd7445ed2d",
+   "title": "남편이 매춘업소 방문했다는 사람 ㄷㄷ",
+   "source": "보배드림 유머·이슈",
+   "url": "https://www.bobaedream.co.kr/view?code=humor&No=233521&bm=1",
+   "summary": "원문에서 사연 확인 후 6컷으로 풀어보세요.",
+   "why": "남편·남편이 키워드 · 댓글 1 · 조회 3,720",
    "category": "부부·가족",
    "tags": [
     "남편 잔소리"
    ],
-   "comments": 10,
-   "views": 6451,
+   "comments": 1,
+   "views": 3720,
    "published": "",
-   "score": 41.3
+   "score": 36.6
   },
   {
-   "id": "9f231bc652",
-   "title": "결혼 생활 이게 맞는건가요",
+   "id": "4fb1a9375f",
+   "title": "딸아이 결혼비용이 걱정이 되네요...",
+   "source": "82cook 자유게시판",
+   "url": "https://www.82cook.com/entiz/read.php?num=4271993",
+   "summary": "원문에서 사연 확인 후 6컷으로 풀어보세요.",
+   "why": "결혼·딸·아이 키워드",
+   "category": "부부·가족",
+   "tags": [
+    "육아 현실"
+   ],
+   "comments": 0,
+   "views": 0,
+   "published": "",
+   "score": 35.7
+  },
+  {
+   "id": "74351be126",
+   "title": "친정엄마 애기보는 수고비 100만원 많이 드리는건가요??",
+   "source": "네이트판 남편 VS 아내",
+   "url": "https://pann.nate.com/talk/375787082",
+   "summary": "안녕하세요. 24개월 아기를 키우는 맞벌이 부부입니다. 제가 육아휴직을 길게 쓸 수 없어 저 6개월 남편 6개월 총 1년정도 사용하고 그후로 가까이 사는 친정엄마가 봐...",
+   "why": "엄마·친정 키워드",
+   "category": "부부·가족",
+   "tags": [
+    "부부 위기 사연"
+   ],
+   "comments": 0,
+   "views": 0,
+   "published": "",
+   "score": 33.9
+  },
+  {
+   "id": "88039ae951",
+   "title": "쉬는 남편 기죽이는 와이프, 제가 참는게 맞나요",
    "source": "네이트판 톡커들의 선택",
-   "url": "https://pann.nate.com/talk/375784896",
-   "summary": "안녕하세요. 현재 첫아이를 임신 중인 임산부입니다. 긴 글이 될것 같지만 최근 남편과 있었던 ...",
-   "why": "결혼·남편·아이 키워드 · 댓글 3 · 조회 611",
+   "url": "https://pann.nate.com/talk/375786055",
+   "summary": "결혼한지 이제 1년 조금 넘었고 아직 애는 없어요.제가 작년 가을에 다니던 물류회사 그만두고 ...",
+   "why": "결혼·남편·와이프 키워드 · 댓글 1 · 조회 1,134",
+   "category": "부부·가족",
+   "tags": [
+    "아내와의 기싸움",
+    "남편 잔소리",
+    "직장 생존기"
+   ],
+   "comments": 1,
+   "views": 1134,
+   "published": "",
+   "score": 32.3
+  },
+  {
+   "id": "01b468f6eb",
+   "title": "남편, 아침부터 뒷산 오르며 \"산신령에게 빌기 위해\"…'구사일생 부부' 사연에 '술렁' (결혼지옥)",
+   "source": "구글 뉴스 사연",
+   "url": "https://news.google.com/rss/articles/CBMiekFVX3lxTE0wRkNOd0FxUHVsYXMtaHAwTnpna1lodmxUaEE2Y1NlaHhFMHVZenh4anJieUFlOFp4LUdXOVRPcU5oMTdybVBReFJMaXdJeGYyZ1I1M2dkRDZoeGpSdy1PUGxqaFRRSUdPOGtELW43Zjl4UkZEMVBFcEVB?oc=5",
+   "summary": "남편, 아침부터 뒷산 오르며 \"산신령에게 빌기 위해\"…'구사일생 부부' 사연에 '술렁' (결혼지옥) 픽콘",
+   "why": "결혼·남편·부부 키워드",
+   "category": "부부·가족",
+   "tags": [
+    "남편 잔소리",
+    "부부 갈등 사연"
+   ],
+   "comments": 0,
+   "views": 0,
+   "published": "2026-12-06 17:00",
+   "score": 31.6
+  },
+  {
+   "id": "0a51c15a26",
+   "title": "한국 은행 임직원들 연봉 통계",
+   "source": "보배드림 유머·이슈",
+   "url": "https://www.bobaedream.co.kr/view?code=humor&No=233595&bm=1",
+   "summary": "고급인력들인데 요즘 집회하느라 바쁘신듯..",
+   "why": "연봉·직원 키워드 · 댓글 2 · 조회 250",
+   "category": "직장·사회",
+   "tags": [
+    "퇴사·연봉 각"
+   ],
+   "comments": 2,
+   "views": 250,
+   "published": "",
+   "score": 31.2
+  },
+  {
+   "id": "fb12b096f2",
+   "title": "퇴근하고 오니 백수 남편이 하품을 계속 하다가",
+   "source": "82cook 자유게시판",
+   "url": "https://www.82cook.com/entiz/read.php?num=4272036",
+   "summary": "원문에서 사연 확인 후 6컷으로 풀어보세요.",
+   "why": "남편·남편이·퇴근 키워드",
+   "category": "부부·가족",
+   "tags": [
+    "남편 잔소리"
+   ],
+   "comments": 0,
+   "views": 0,
+   "published": "",
+   "score": 30.2
+  },
+  {
+   "id": "ce92991c28",
+   "title": "시누가 내 뒷담한거 들었는데 모른척할지 말할지 고민",
+   "source": "네이트판 톡커들의 선택",
+   "url": "https://pann.nate.com/talk/375786116",
+   "summary": "원문에서 사연 확인 후 6컷으로 풀어보세요.",
+   "why": "남편 키워드 · 댓글 2 · 조회 880",
+   "category": "부부·가족",
+   "tags": [
+    "남편 잔소리",
+    "부부 갈등 사연"
+   ],
+   "comments": 2,
+   "views": 880,
+   "published": "",
+   "score": 29.2
+  },
+  {
+   "id": "8c85782a1f",
+   "title": "시어머니가 사주신 퀼팅 코트 입으면 아줌마 같아 보...",
+   "source": "네이트판 톡커들의 선택",
+   "url": "https://pann.nate.com/talk/375786472",
+   "summary": "카멜색 무릎 길이인데 남편은 따뜻해 보인다는 말만 함 그게 칭찬인지 모르겠음",
+   "why": "남편·시어머니 키워드 · 댓글 2 · 조회 1,160",
+   "category": "부부·가족",
+   "tags": [
+    "남편 잔소리",
+    "명절·가족 모임"
+   ],
+   "comments": 2,
+   "views": 1160,
+   "published": "",
+   "score": 28.6
+  },
+  {
+   "id": "94cbc83320",
+   "title": "\"결혼이 숨 막힌다\"며 집 나간 남편...두 아들 생활비까지 '뚝'",
+   "source": "구글 뉴스 사연",
+   "url": "https://news.google.com/rss/articles/CBMiXkFVX3lxTE1nRVBFRnhjSW1xZjJxOUtMR1hIV1ItODNPQ1k2MWpkUEJSLWtyanZvWElQbW5TY0g3dXdPeHhVRndLc21nVVQzUTh5UzluZG83ZWpZWHlnQUFhTHFwalE?oc=5",
+   "summary": "\"결혼이 숨 막힌다\"며 집 나간 남편...두 아들 생활비까지 '뚝' YTN",
+   "why": "결혼·남편·생활비 키워드",
    "category": "부부·가족",
    "tags": [
     "남편 잔소리",
     "육아 현실"
    ],
-   "comments": 3,
-   "views": 611,
-   "published": "",
-   "score": 38.8
+   "comments": 0,
+   "views": 0,
+   "published": "2026-12-17 02:28",
+   "score": 24.5
   },
   {
-   "id": "8b1d5a0fff",
-   "title": "이혼 얘기까지 나왔다가 1년째 괜찮게 지내는 중입니다",
-   "source": "네이트판 톡커들의 선택",
-   "url": "https://pann.nate.com/talk/375784426",
-   "summary": "작년 이맘때 와이프랑 이혼 얘기까지 나왔다가 지금은 꽤 괜찮아져서, 비슷한 상황인 분들 있을...",
-   "why": "와이프·이혼 키워드 · 댓글 1 · 조회 491",
+   "id": "18890484cc",
+   "title": "결혼 준비 중 예비 시어머니와 남친 행동, 제가 예민한 건가요?",
+   "source": "네이트판 사는얘기",
+   "url": "https://pann.nate.com/talk/375787343",
+   "summary": "사는 얘기 : 안녕하세요. 제가 네이트판에 글을 적는 날이 올 줄은 몰랐네요. 너무 답답하고 억울해서 제3자 입장에서 제가 예민한 건지 여쭤보고 싶습니다. 남친과는 소개로 만나 30대 초반...",
+   "why": "결혼·시어머니 키워드 · 댓글 1",
    "category": "부부·가족",
    "tags": [
-    "아내와의 기싸움",
-    "부부 위기 사연"
+    "명절·가족 모임"
    ],
    "comments": 1,
-   "views": 491,
+   "views": 0,
    "published": "",
-   "score": 33.3
+   "score": 24.3
+  },
+  {
+   "id": "910f46f41b",
+   "title": "경기가 안좋아진 것보다 문화 변화",
+   "source": "82cook 자유게시판",
+   "url": "https://www.82cook.com/entiz/read.php?num=4271884",
+   "summary": "원문에서 사연 확인 후 6컷으로 풀어보세요.",
+   "why": "오늘 새로 올라온 글",
+   "category": "부부·가족",
+   "tags": [
+    "일상 썰"
+   ],
+   "comments": 0,
+   "views": 0,
+   "published": "",
+   "score": 21.6
+  },
+  {
+   "id": "ae7456e385",
+   "title": "엄마한테 수치스러운말 들엇다...",
+   "source": "네이트판 결혼·시집·친정",
+   "url": "https://pann.nate.com/talk/375787236",
+   "summary": "엄마한테 임테기 걸리는 바람에 강제로 남자친구랑 진도공개 돼버려서.. 그것땜에 계속 눈치보고 불편했는데 어제 엄마랑 싸우다가 엄마가 넌 20살되고나서 할줄아는게 몸뚱아리굴리는...",
+   "why": "엄마 키워드 · 댓글 8",
+   "category": "부부·가족",
+   "tags": [
+    "일상 썰"
+   ],
+   "comments": 8,
+   "views": 0,
+   "published": "",
+   "score": 21.5
+  },
+  {
+   "id": "02501a4563",
+   "title": "에일리 1년 8개월 만에 합의 이혼",
+   "source": "82cook 자유게시판",
+   "url": "https://www.82cook.com/entiz/read.php?num=4271861",
+   "summary": "원문에서 사연 확인 후 6컷으로 풀어보세요.",
+   "why": "이혼 키워드",
+   "category": "부부·가족",
+   "tags": [
+    "부부 위기 사연"
+   ],
+   "comments": 0,
+   "views": 0,
+   "published": "",
+   "score": 20.7
+  },
+  {
+   "id": "8b9a244958",
+   "title": "\"4인 가족이면 960만원 들어온다\"…내년부터 매달 '1인당 20만원' 주는 지자체",
+   "source": "82cook 자유게시판",
+   "url": "https://www.82cook.com/entiz/read.php?num=4272131",
+   "summary": "원문에서 사연 확인 후 6컷으로 풀어보세요.",
+   "why": "가족 키워드",
+   "category": "부부·가족",
+   "tags": [
+    "일상 썰"
+   ],
+   "comments": 0,
+   "views": 0,
+   "published": "",
+   "score": 20.7
   },
   {
    "id": "37e3f3b801",
@@ -205,56 +400,7 @@
    "comments": 0,
    "views": 0,
    "published": "",
-   "score": 32.5
-  },
-  {
-   "id": "32e30eef71",
-   "title": "결혼 첫 설에 시댁 며칠 있다 오는지 궁금",
-   "source": "네이트판 톡커들의 선택",
-   "url": "https://pann.nate.com/talk/375784862",
-   "summary": "원문에서 사연 확인 후 6컷으로 풀어보세요.",
-   "why": "결혼·남편·시댁 키워드 · 댓글 5 · 조회 807",
-   "category": "부부·가족",
-   "tags": [
-    "남편 잔소리",
-    "명절·가족 모임"
-   ],
-   "comments": 5,
-   "views": 807,
-   "published": "",
-   "score": 32.3
-  },
-  {
-   "id": "cb24c8cf3a",
-   "title": "“프로그램 끝나면 서류 정리하자”…이혼 위기 부부의 사연 '결혼 지옥'",
-   "source": "구글 뉴스 사연",
-   "url": "https://news.google.com/rss/articles/CBMiS0FVX3lxTE9JdWpfNUFzUVVYOW10N1lVQklNaERvY0FuT2V0WVRic215aDMxUWZrSFYyV3RYMmtmeDlmbVZ3N0RhejQ4OFRJb0I4VQ?oc=5",
-   "summary": "“프로그램 끝나면 서류 정리하자”…이혼 위기 부부의 사연 '결혼 지옥' 재경일보",
-   "why": "결혼·부부·이혼 키워드",
-   "category": "부부·가족",
-   "tags": [
-    "부부 위기 사연"
-   ],
-   "comments": 0,
-   "views": 0,
-   "published": "2026-12-21 10:52",
-   "score": 32.3
-  },
-  {
-   "id": "c4eb40dca7",
-   "title": "남사친이랑 실수했는데 제발좀 도와주세요",
-   "source": "네이트판 회사생활",
-   "url": "https://pann.nate.com/talk/375785608",
-   "summary": "어디 말할데도 없고 혼자 생각하다가 미칠거같아서... 현실적으로 어떻게 해야할지 좀 알려주세요..저는 고2때부터 사귄 동갑 남친이 있고 지금 남친은 군대에 있어요. 입대한지 ...",
-   "why": "댓글 3",
-   "category": "직장·사회",
-   "tags": [
-    "일상 썰"
-   ],
-   "comments": 3,
-   "views": 0,
-   "published": "",
-   "score": 30.8
+   "score": 20.5
   },
   {
    "id": "076dd68fc9",
@@ -270,183 +416,6 @@
    "comments": 0,
    "views": 0,
    "published": "",
-   "score": 30.6
-  },
-  {
-   "id": "667784fbb5",
-   "title": "순둥하게 생겼는데 소문난 집착남이라고?",
-   "source": "네이트판 회사생활",
-   "url": "https://pann.nate.com/talk/375772537",
-   "summary": "엔터톡 : 순둥하고 훈훈한 비주얼로 유우우명한 우리 투어스 도훈이가팬들 사이에서",
-   "why": "오늘 새로 올라온 글",
-   "category": "직장·사회",
-   "tags": [
-    "일상 썰"
-   ],
-   "comments": 0,
-   "views": 0,
-   "published": "",
-   "score": 30.6
-  },
-  {
-   "id": "298a546388",
-   "title": "아이입장에서 엄마 과거직업이 노래방도우미",
-   "source": "네이트판 결혼·시집·친정",
-   "url": "https://pann.nate.com/talk/375785532",
-   "summary": "어떨거같아요?.중1인딸아이 남편(아빠)없이 컷습니다.",
-   "why": "아이·엄마 키워드 · 댓글 3",
-   "category": "부부·가족",
-   "tags": [
-    "육아 현실"
-   ],
-   "comments": 3,
-   "views": 0,
-   "published": "",
-   "score": 29.5
-  },
-  {
-   "id": "9c27a876ef",
-   "title": "급하게 한 결혼 후회됩니다",
-   "source": "네이트판 톡커들의 선택",
-   "url": "https://pann.nate.com/talk/375785588",
-   "summary": "전 연애 6개월만에 결혼얘기 시작해서 연애 1주년도 되기 전에 결혼식을 올렸어요 그때 당시에 ...",
-   "why": "결혼·결혼식 키워드 · 댓글 8 · 조회 750",
-   "category": "부부·가족",
-   "tags": [
-    "일상 썰"
-   ],
-   "comments": 8,
-   "views": 750,
-   "published": "",
-   "score": 28.6
-  },
-  {
-   "id": "49b70851f4",
-   "title": "김종국이 한 달 동안 쓴다는 카드값 수준",
-   "source": "네이트판 회사생활",
-   "url": "https://pann.nate.com/talk/375778723",
-   "summary": "엔터톡 : 평소 돈을 진짜 안쓴다는 김종국(이게 결혼전 미우새던가?) 다들 한달 지출 대략 금액 얘기하는데... 예??? 아니다 백마넌도 안된다한 구십정도? ㄷㄷㄷ 당연히휴대폰비...",
-   "why": "카드값 키워드",
-   "category": "소비·일상",
-   "tags": [
-    "용돈·비상금 봉변"
-   ],
-   "comments": 0,
-   "views": 0,
-   "published": "",
-   "score": 25.6
-  },
-  {
-   "id": "4b33510f78",
-   "title": "이 경우 축의금 얼마가 적당할까요?",
-   "source": "네이트판 결혼·시집·친정",
-   "url": "https://pann.nate.com/talk/375785108",
-   "summary": "주제가 좀 벗어났지만 인기많은 채널에 올려봐요 양해와 조언 부탁드립니다 결혼식 안간지 오래돼서 얼마나 축의를 해야할지 모르겠어서요~ 곧 친한동생 결혼을 앞두고 있는데 ...",
-   "why": "축의금 키워드 · 댓글 4",
-   "category": "부부·가족",
-   "tags": [
-    "일상 썰"
-   ],
-   "comments": 4,
-   "views": 0,
-   "published": "",
-   "score": 25.3
-  },
-  {
-   "id": "bd5ee54b0f",
-   "title": "김치를 샀는데 조기가 들어있어요",
-   "source": "82cook 자유게시판",
-   "url": "https://www.82cook.com/entiz/read.php?num=4271680",
-   "summary": "원문에서 사연 확인 후 6컷으로 풀어보세요.",
-   "why": "오늘 새로 올라온 글",
-   "category": "부부·가족",
-   "tags": [
-    "일상 썰"
-   ],
-   "comments": 0,
-   "views": 0,
-   "published": "",
-   "score": 25.2
-  },
-  {
-   "id": "70c635afdc",
-   "title": "심각한 노안이 고민이라는 남자",
-   "source": "네이트판 회사생활",
-   "url": "https://pann.nate.com/talk/375774624",
-   "summary": "엔터톡 : 다들 50대로 봐서 고민이라는 남자어...........? ㅇㅇ이분 사실90년생 37살이심ㄷㄷㄷ 그래도 한 40대 생각했는데 ㅋㅋㅋㅋㅋ진짜 잔인하다 ㅋㅋㅋㅋㅋ ㅠㅠ 그...",
-   "why": "오늘 새로 올라온 글",
-   "category": "직장·사회",
-   "tags": [
-    "부부 갈등 사연"
-   ],
-   "comments": 0,
-   "views": 0,
-   "published": "",
-   "score": 23.1
-  },
-  {
-   "id": "d43f0fbafa",
-   "title": "요즘 30대들 다들 자기가 동안이라고 착각하는듯",
-   "source": "네이트판 결혼·시집·친정",
-   "url": "https://pann.nate.com/talk/375785607",
-   "summary": "나는솔로만 보더라도 30대여자들 보면 동안 거의없고 다 제 나이로 보이는 사람들 수두룩하던데 본인은 아직도 동안이라 착각하는 사람들 많은듯요..",
-   "why": "댓글 1",
-   "category": "부부·가족",
-   "tags": [
-    "일상 썰"
-   ],
-   "comments": 1,
-   "views": 0,
-   "published": "",
-   "score": 20.7
-  },
-  {
-   "id": "27366353dd",
-   "title": "94세 시어머니 행동 보세요 ㅎ",
-   "source": "82cook 자유게시판",
-   "url": "https://www.82cook.com/entiz/read.php?num=4271771",
-   "summary": "원문에서 사연 확인 후 6컷으로 풀어보세요.",
-   "why": "시어머니 키워드",
-   "category": "부부·가족",
-   "tags": [
-    "명절·가족 모임"
-   ],
-   "comments": 0,
-   "views": 0,
-   "published": "",
-   "score": 20.0
-  },
-  {
-   "id": "ddb64f4136",
-   "title": "94세 의사 남편·38세 아내 사연에…\"잔인하다\" 비판 쏟아진 이유 [이거 봤어?]",
-   "source": "구글 뉴스 사연",
-   "url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE1xX0pRNzQtZmRTbG5uWDV0X2stdEhjTl9rMV8xM2h6SnAtZUs5YkU4Sjhka3hXMlg4TjZBMVhaZFhZS29aSmVwQUlTRGFsaUplUkJsSWVXZ3BOUQ?oc=5",
-   "summary": "94세 의사 남편·38세 아내 사연에…\"잔인하다\" 비판 쏟아진 이유 [이거 봤어?] 한국경제",
-   "why": "남편·아내 키워드",
-   "category": "부부·가족",
-   "tags": [
-    "아내와의 기싸움",
-    "남편 잔소리"
-   ],
-   "comments": 0,
-   "views": 0,
-   "published": "2026-12-16 13:22",
-   "score": 19.8
-  },
-  {
-   "id": "4e2aac6fef",
-   "title": "\"고백 대신 뽀뽀로\" 교회에서 만난 부부, 각방 쓰며 갈등 겪는 사연",
-   "source": "구글 뉴스 사연",
-   "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTE0zWUp0XzdTYXk5N0pJVXVQQWRNa2c4NmxBNmxnSDlkcnhjbE4tUWNJM19yQ2dtdzBWcVJ5dUlzNEtGcXE4OEZ3U2JvWm91aDJvU0ZBS3FMUExDazQ1cHVCUVVLWkdmaFVZdHBGM0d3?oc=5",
-   "summary": "\"고백 대신 뽀뽀로\" 교회에서 만난 부부, 각방 쓰며 갈등 겪는 사연 www.famtimes.co.kr",
-   "why": "부부 키워드",
-   "category": "부부·가족",
-   "tags": [
-    "일상 썰"
-   ],
-   "comments": 0,
-   "views": 0,
-   "published": "2026-12-19 10:17",
    "score": 18.6
   }
  ]
